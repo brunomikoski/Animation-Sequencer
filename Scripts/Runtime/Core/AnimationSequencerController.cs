@@ -116,7 +116,9 @@ namespace BrunoMikoski.AnimationSequencer
         public static bool InvokeEvents => true;
 #endif
 
-        [SerializeField, Range(0, 1)] 
+        [SerializeField]
+        [Range(-1, 1)]
+        [Tooltip("Use 0 to 1 to control playback from an animation clip. Negative values disable clip control.")]
         private float progress = -1;
 
         protected virtual void Awake()

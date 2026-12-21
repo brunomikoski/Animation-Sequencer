@@ -62,10 +62,16 @@ Call `controller.TryGetIssue(out string issue)` to find the first invalid step. 
 
 Use a serializable, concrete class with a public parameterless constructor. Unity's type cache supplies the picker. [ComponentTweenAction<T>](../Scripts/Runtime/Core/DOTweenActions/ComponentTweenAction.cs) resolves the component and retains the preview target. This example animates a uGUI Slider without sending value-change events while scrubbing.
 
+**First import from Git** · Run DOTween Setup and commit the generated `DOTween.Modules.asmdef`, its `.meta` file and the scripting defines in `ProjectSettings/ProjectSettings.asset` for your build targets. An unguarded override can fail with `CS0115` before DOTween registers its scripting define.
+
+Keep your class and serialized fields available during setup. Guard the DOTween import and overrides as shown below, including `AddTweenToSequence` on custom steps. The controller itself is available without a DOTween define. If you use assembly definition version defines, add the same DOTween condition to your extension assembly. Version defines are local to each assembly.
+
 ```csharp
 using System;
 using BrunoMikoski.AnimationSequencer;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -76,13 +82,19 @@ public sealed class SliderValueAction : ComponentTweenAction<Slider>
 
     [SerializeField]
     private float endValue = 1f;
+    public float EndValue
+    {
+        get => endValue;
+        set => endValue = value;
+    }
 
+#if DOTWEEN || DOTWEEN_ENABLED
     private float original;
 
     protected override Tweener CreateTween(Slider target, float duration)
     {
         original = target.value;
-        return DOTween.To(() => target.value, target.SetValueWithoutNotify, endValue, duration);
+        return DOTween.To(() => target.value, target.SetValueWithoutNotify, EndValue, duration);
     }
 
     public override void ResetToInitialState()
@@ -90,6 +102,7 @@ public sealed class SliderValueAction : ComponentTweenAction<Slider>
         if (PreviousTarget != null)
             PreviousTarget.SetValueWithoutNotify(original);
     }
+#endif
 }
 ```
 
