@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using PasteMode = BrunoMikoski.AnimationSequencer.SequenceStepClipboard.PasteMode;
 
 namespace BrunoMikoski.AnimationSequencer
 {
@@ -89,9 +90,32 @@ namespace BrunoMikoski.AnimationSequencer
             list.itemIndexChanged += Move;
             list.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
             Add(list);
-            empty = new Label("Drop a GameObject here, add a step or choose a UI preset.");
+            empty = new Label("Drop a GameObject here, add a step or right-click to paste.")
+            {
+                name = "EmptySteps",
+                focusable = true
+            };
             empty.AddToClassList("seq-empty");
+            empty.AddManipulator(new ContextualMenuManipulator(evt =>
+                evt.menu.AppendAction("Paste", _ => Paste(), _ => Status(SequenceStepClipboard.HasStep))));
             Add(empty);
+            RegisterCallback<ValidateCommandEvent>(evt =>
+            {
+                if (CanExecute(evt.commandName))
+                    evt.StopPropagation();
+            });
+            RegisterCallback<ExecuteCommandEvent>(evt =>
+            {
+                if (!CanExecute(evt.commandName))
+                    return;
+
+                if (evt.commandName == "Copy")
+                    Copy();
+                else
+                    Paste();
+
+                evt.StopPropagation();
+            });
 
             RegisterCallback<DragUpdatedEvent>(evt =>
             {
@@ -248,6 +272,54 @@ namespace BrunoMikoski.AnimationSequencer
             FinishEdit(selected + 1);
         }
 
+        private static DropdownMenuAction.Status Status(bool enabled)
+        {
+            if (enabled)
+                return DropdownMenuAction.Status.Normal;
+
+            return DropdownMenuAction.Status.Disabled;
+        }
+
+        private bool CanExecute(string command)
+        {
+            switch (command)
+            {
+                case "Copy":
+                    return duplicate.enabledSelf;
+                case "Paste":
+                    return SequenceStepClipboard.HasStep;
+                default:
+                    return false;
+            }
+        }
+
+        private void Copy()
+        {
+            if (controller.TryGetStepAtIndex(selected, out AnimationStepBase step))
+                SequenceStepClipboard.Copy(step, controller.gameObject);
+        }
+
+        private void Paste(PasteMode mode = PasteMode.Insert)
+        {
+            if (!SequenceStepClipboard.HasStep)
+                return;
+
+            int index = selected;
+            if (mode == PasteMode.Insert)
+                index = Mathf.Min(index + 1, controller.AnimationSteps.Length);
+            else if ((uint)index >= (uint)controller.AnimationSteps.Length)
+                return;
+            else if (mode == PasteMode.KeepTarget && !SequenceStepClipboard.CanKeepTarget(controller.AnimationSteps[index]))
+                return;
+
+            BeforeEdit?.Invoke();
+            int cleared = SequenceStepClipboard.Paste(Steps, index, mode);
+            FinishEdit(index);
+            list.Focus();
+            if (cleared > 0)
+                EditorWindow.focusedWindow?.ShowNotification(new GUIContent("Reassign references from other scenes."), 2);
+        }
+
         private void Remove()
         {
             if (indices.Count == 0)
@@ -342,7 +414,14 @@ namespace BrunoMikoski.AnimationSequencer
                 this.AddManipulator(new ContextualMenuManipulator(evt =>
                 {
                     owner.Select(index);
-                    evt.menu.AppendAction("Duplicate", _ => owner.Duplicate());
+                    evt.menu.AppendAction("Copy", _ => owner.Copy(), _ => Status(owner.duplicate.enabledSelf));
+                    evt.menu.AppendAction("Paste After", _ => owner.Paste(), _ => Status(SequenceStepClipboard.HasStep));
+                    evt.menu.AppendAction("Paste Over", _ => owner.Paste(PasteMode.Replace), _ => Status(SequenceStepClipboard.HasStep));
+                    if (SequenceStepClipboard.CanKeepTarget(owner.controller.AnimationSteps[index]))
+                        evt.menu.AppendAction("Paste Values (Keep Target)", _ => owner.Paste(PasteMode.KeepTarget));
+
+                    evt.menu.AppendSeparator();
+                    evt.menu.AppendAction("Duplicate", _ => owner.Duplicate(), _ => Status(owner.duplicate.enabledSelf));
                     evt.menu.AppendAction("Move Up", _ => owner.Move(index, index - 1), _ => Status(index > 0));
                     evt.menu.AppendAction("Move Down", _ => owner.Move(index, index + 1), _ => Status(index < owner.indices.Count - 1));
                     evt.menu.AppendSeparator();
@@ -425,14 +504,6 @@ namespace BrunoMikoski.AnimationSequencer
                 dragField = null;
                 if (moved && (uint)index < (uint)owner.timings.Count)
                     Bind(index);
-            }
-
-            private static DropdownMenuAction.Status Status(bool enabled)
-            {
-                if (enabled)
-                    return DropdownMenuAction.Status.Normal;
-
-                return DropdownMenuAction.Status.Disabled;
             }
 
             internal void Bind(int rowIndex)

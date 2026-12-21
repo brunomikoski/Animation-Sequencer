@@ -207,6 +207,10 @@
     border-color: var(--seq-border);
 }
 
+.sequencer .seq-empty:focus {
+    border-color: var(--unity-colors-highlight-background);
+}
+
 .sequencer .seq-row,
 .sequencer .seq-option {
     flex-direction: row;

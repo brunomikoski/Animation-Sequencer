@@ -22,13 +22,17 @@ namespace BrunoMikoski.AnimationSequencer
 
         internal static void Duplicate(SerializedProperty array, int index)
         {
-            object original = array.GetArrayElementAtIndex(index).managedReferenceValue;
-            if (original == null)
+            if (!(array.GetArrayElementAtIndex(index).managedReferenceValue is AnimationStepBase original))
                 return;
 
-            object copy = Activator.CreateInstance(original.GetType());
+            Insert(array, index + 1, Clone(original));
+        }
+
+        internal static AnimationStepBase Clone(AnimationStepBase original)
+        {
+            AnimationStepBase copy = (AnimationStepBase)Activator.CreateInstance(original.GetType());
             EditorUtility.CopySerializedManagedFieldsOnly(original, copy);
-            Insert(array, index + 1, copy);
+            return copy;
         }
 
         public static void ApplyDefaults(AnimationSequencerController controller)
