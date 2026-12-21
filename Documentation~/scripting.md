@@ -19,6 +19,8 @@ Use the `BrunoMikoski.AnimationSequencer` namespace and runtime assembly. Keep a
 
 Turn **Auto Kill** off to reuse a completed sequence for reversal. Call `StopAndRestore()` before a fresh `Play()` when an interrupted From tween must restart from its authored pose. Use `ReplaceTarget<T>` or `ReplaceTargets` before creating playback to redirect GameObject tween steps.
 
+Going backwards past a Set restores the value immediately before that step. For example, if a panel starts visible, turns off at 0.2 seconds and turns on at 0.6, reversing to 0.4 hides it. Reversing to 0.1 shows it again. A seek to exactly 0.2 applies the first Set. Stop restores the original pose.
+
 The optional action passed to `Play`, `PlayForward` or `PlayBackwards` belongs to that request. Starting another request replaces it. The action runs once at the final boundary for its direction. Use `OnStartEvent`, `OnProgressEvent` and `OnFinishedEvent` for persistent listeners. Boundary events can run on each loop. `Complete(false)` controls Invoke Callback steps, so do not use it as a global mute for events.
 
 For manual update, set **Update Type** to **Manual**. While the component is playing, call `controller.Playback.Tick(deltaSeconds)` from your update loop. The supplied backend advances that sequence only.

@@ -104,20 +104,19 @@ namespace BrunoMikoski.AnimationSequencer
                     return;
                 }
 
-                // DOTween schedules Set operations as callbacks. Filter the other built-in events while seeking.
+                // Set steps use timeline callbacks. Suppress the other built-in events during a seek.
                 bool previous = controller.SilentSeek;
-                bool rewind = seconds < Position;
+                bool previousStart = controller.SamplingStart;
                 try
                 {
-                    controller.SetSeekMode(!withCallbacks, rewind);
-                    if (rewind)
-                        sequence.Goto(0, false);
-
+                    controller.SamplingStart = seconds == 0;
+                    controller.SetSilentSeek(!withCallbacks);
                     sequence.GotoWithCallbacks(seconds, andPlay);
                 }
                 finally
                 {
-                    controller.SetSeekMode(previous, false);
+                    controller.SetSilentSeek(previous);
+                    controller.SamplingStart = previousStart;
                 }
             }
 
@@ -146,25 +145,24 @@ namespace BrunoMikoski.AnimationSequencer
     public partial class AnimationSequencerController
     {
         private bool generating;
+        private float nestedDelay;
         internal bool SilentSeek { get; private set; }
+        internal bool SamplingStart { get; set; }
 
-        internal void SetSeekMode(bool silent, bool reset)
+        internal void SetSilentSeek(bool silent)
         {
-            if (!reset && SilentSeek == silent)
+            if (SilentSeek == silent)
                 return;
 
             SilentSeek = silent;
-            for (int i = animationSteps.Length - 1; i >= 0; i--)
+            foreach (AnimationStepBase step in animationSteps)
             {
-                AnimationStepBase step = animationSteps[i];
                 if (step == null)
                     continue;
 
                 step.IsSeekingSilently = silent;
                 if (step is PlaySequenceAnimationStep nested && nested.Sequencer != null)
-                    nested.Sequencer.SetSeekMode(silent, reset);
-                else if (reset && step is SetTargetStep)
-                    step.ResetToInitialState();
+                    nested.Sequencer.SetSilentSeek(silent);
             }
         }
 
@@ -182,6 +180,20 @@ namespace BrunoMikoski.AnimationSequencer
 
         public Sequence PlayingSequence => (Playback as DOTweenBackend.Playback)?.sequence;
 
+        // DOTween prepends this delay to each loop after the child has built its Set markers.
+        internal Sequence GenerateNestedSequence(float delay)
+        {
+            nestedDelay = delay;
+            try
+            {
+                return GenerateSequence();
+            }
+            finally
+            {
+                nestedDelay = 0;
+            }
+        }
+
         public virtual Sequence GenerateSequence()
         {
             if (generating)
@@ -198,8 +210,20 @@ namespace BrunoMikoski.AnimationSequencer
             generating = true;
             try
             {
-                for (int i = 0; i < animationSteps.Length; i++)
-                    animationSteps[i]?.AddTweenToSequence(sequence);
+                float groupStart = 0;
+                foreach (AnimationStepBase step in animationSteps)
+                {
+                    if (step == null)
+                        continue;
+
+                    if (step.FlowType == FlowType.Append)
+                        groupStart = sequence.Duration(false);
+
+                    if (step is SetTargetStep state)
+                        state.AddAt(sequence, groupStart, nestedDelay);
+                    else
+                        step.AddTweenToSequence(sequence);
+                }
             }
             catch
             {

@@ -41,7 +41,7 @@ namespace BrunoMikoski.AnimationSequencer
 #if DOTWEEN || DOTWEEN_ENABLED
         public override void AddTweenToSequence(Sequence animationSequence)
         {
-            AppendOrJoin(animationSequence, sequencer.GenerateSequence());
+            AppendOrJoin(animationSequence, sequencer.GenerateNestedSequence(Delay));
         }
 #endif
 
