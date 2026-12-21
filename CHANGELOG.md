@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1 · 2026-12-21
+
+### Added
+
+- Copy a step between controllers in the Inspector or the docked window. Paste after a row, replace it, or keep the destination tween's target while transferring timing, actions and curves. Each paste supports Undo. See [Copy and paste steps](Documentation~/index.md#copy-and-paste-steps) and [#96](https://github.com/brunomikoski/Animation-Sequencer/issues/96).
+
+### Fixed
+
+- The controller's progress range includes its idle value of `-1`. Existing prefabs keep their values and animation clips still drive progress from 0 to 1. [#82](https://github.com/brunomikoski/Animation-Sequencer/issues/82)
+- The [custom action example](Documentation~/scripting.md#add-a-dotween-action) now compiles before DOTween registers its scripting define. If you copied the old example or wrote a custom step, guard the DOTween import and overrides in your own script too. [#90](https://github.com/brunomikoski/Animation-Sequencer/issues/90)
+
 ## 0.6.0 · 2026-12-21
 
 ### Added

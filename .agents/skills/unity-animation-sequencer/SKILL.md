@@ -37,6 +37,8 @@ Start from the authored resting pose. Prefer a shorter offset or a fade alone wh
 
 In the Inspector, drag a child onto the step list and choose an action or preset. **UI Presets** targets the owner. Use **Window → Animation → Animation Sequencer** and **Lock** when selecting other objects. In editor scripts, call `UITweenPresets.TryCreate` with the actual target, set timing and flow, then `AnimationSequencerAuthoring.Append`. Use `TryGetStepAtIndex<T>` and `TryGetActionAtIndex<T>` for existing entries. Record Undo before changing values and prefab instance modifications afterward. Let Unity serialize managed references.
 
+In 0.6.1 and later, right-click a step and use **Copy** and **Paste After** to insert an independent copy in the same or another controller. For an empty list, right-click the drop area and choose **Paste**. Use **Paste Values (Keep Target)** to transfer motion between two existing Tween Target rows. **Paste Over** replaces the entire row. Check changes to the destination before replacing a step. **Self** follows the new owner. Reassign any scene references cleared during paste, including waypoints and UnityEvent targets.
+
 ### Optional Unity CLI helpers
 
 The two scripts require a connected Unity editor with Unity CLI and the Pipeline package. Keep them in this skill folder, outside Assets. Inspect the commands and run from the Unity project root. Adjust the path if the skill is installed elsewhere.

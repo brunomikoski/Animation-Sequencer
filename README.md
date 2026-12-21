@@ -17,13 +17,13 @@ The panel, badge and progress bar share a start time. The bar finishes at 0.59 s
 
 ## Install
 
-[Animation Sequencer 0.6.0](https://github.com/brunomikoski/Animation-Sequencer/releases/tag/v0.6.0) targets **Unity 2022.3 or later**. The examples here use **Unity 6.6 and DOTween 1.3.045**. If you're upgrading, read the [migration notes](CHANGELOG.md#upgrading).
+[Animation Sequencer 0.6.1](https://github.com/brunomikoski/Animation-Sequencer/releases/tag/v0.6.1) targets **Unity 2022.3 or later**. The examples here use **Unity 6.6 and DOTween 1.3.045**. If you're upgrading, read the [migration notes](CHANGELOG.md#upgrading).
 
 1. Install [DOTween](https://dotween.demigiant.com/download.php) separately for the default playback backend. Open **Tools → Demigiant → DOTween Utility Panel**, run Setup, enable the UI module and generate the `DOTween.Modules` assembly definition.
 2. In Unity's Package Manager, choose **Install package from Git URL** and paste the URL below.
 
    ```text
-   https://github.com/brunomikoski/Animation-Sequencer.git#v0.6.0
+   https://github.com/brunomikoski/Animation-Sequencer.git#v0.6.1
    ```
 
 3. Select a GameObject and choose **Add Component → UI → Animation Sequencer Controller**.
@@ -40,6 +40,8 @@ You can also install from [OpenUPM](https://openupm.com/packages/com.brunomikosk
 To animate a child, drag it from the Hierarchy onto the step list and choose a preset or action. For a UI Document, choose **Element Opacity**, **Element Translate** or **Element Scale** and use **Pick** to select a named element.
 
 The UI Toolkit Inspector is the full editor. If you need to keep a sequence open while selecting other objects, use **Window → Animation → Animation Sequencer** and enable **Lock**.
+
+To reuse a tween, right-click its row and choose **Copy**. On another controller, right-click a row and choose **Paste After**, or choose **Paste** in an empty list. Use **Paste Values (Keep Target)** to give several objects the same motion. [See all paste options](Documentation~/index.md#copy-and-paste-steps).
 
 ## Play from code
 
@@ -66,7 +68,7 @@ Set **Autoplay Mode** to **Nothing** and turn **Auto Kill** off for this example
 
 The [`unity-animation-sequencer` skill](.agents/skills/unity-animation-sequencer/) teaches an assistant how to choose actions, preserve existing steps, tune easing and check that Stop restores the original pose.
 
-- **Codex** · [Download the skill ZIP](https://github.com/brunomikoski/Animation-Sequencer/releases/download/v0.6.0/unity-animation-sequencer.zip) and extract it into `<your Unity project>/.agents/skills/`. The result should be `.agents/skills/unity-animation-sequencer/SKILL.md`. You can also copy the [whole skill folder](.agents/skills/unity-animation-sequencer/) from this repository. See [Codex skill discovery](https://developers.openai.com/codex/skills/).
+- **Codex** · [Download the skill ZIP](https://github.com/brunomikoski/Animation-Sequencer/releases/download/v0.6.1/unity-animation-sequencer.zip) and extract it into `<your Unity project>/.agents/skills/`. The result should be `.agents/skills/unity-animation-sequencer/SKILL.md`. You can also copy the [whole skill folder](.agents/skills/unity-animation-sequencer/) from this repository. See [Codex skill discovery](https://developers.openai.com/codex/skills/).
 - **Other assistants** · Attach [SKILL.md](.agents/skills/unity-animation-sequencer/SKILL.md) or ask the assistant to read it from this checkout. It includes an Inspector workflow and optional Unity CLI helpers.
 
 Try this with a UI panel selected in a connected editor.

@@ -71,8 +71,9 @@ For a panel in Prefab Mode, switch the Scene view to 2D and frame the panel with
 | --- | --- |
 | Click a row or use arrow keys | Inspect the step |
 | Drag the left handle or use Ctrl/Cmd + Up or Down | Reorder |
+| Ctrl/Cmd + C or V with list focus | Copy the selected step or insert a copy after the selection |
 | Ctrl/Cmd + D or Delete | Duplicate or remove the selected step |
-| Right-click a row | Duplicate, move or remove |
+| Right-click a row | Copy, paste, duplicate, move or remove |
 | Click a track | Scrub to that time in the first cycle |
 | Drag a bar or its right edge | Change delay or duration in 0.01 s increments. Release to commit one Undo operation |
 | Space, Home, End with list focus | Play or pause, go to the start, go to the end |
@@ -83,6 +84,22 @@ Edit Mode uses a temporary copy of the instructions against the original targets
 Use **Preferences → Animation Sequencer** to show timing bars, hide steps during playback or run events in Edit Mode. Events default to off. Review listeners before enabling them. Stop cannot undo arbitrary code executed by an event or a custom step.
 
 Use **Assets → Create → Animation Sequencer → Create Animation Sequencer Default** for project-wide defaults. Without a defaults asset the editor uses temporary values.
+
+## Copy and paste steps
+
+Right-click a step and choose **Copy**. Open the destination controller in the Inspector or the docked window. Right-click the destination row and choose how to apply the copy.
+
+| Command | Result |
+| --- | --- |
+| **Paste After** | Insert the copy after this row. In an empty list, right-click the drop area and choose **Paste**. |
+| **Paste Over** | Replace the row with the copied step, including its target. |
+| **Paste Values (Keep Target)** | Transfer timing, loops, easing and all actions to the existing target. Available when both rows are **Tween Target** steps. |
+
+For example, tune a punch on one badge, then use **Paste Values (Keep Target)** on each of the other badges. Each copy is independent. Change one delay to stagger the motion, preview the result and press **Stop** to restore the pose.
+
+**Self** follows the receiving controller. Other targets in the same scene and shared assets keep their references. When moving between scenes or Prefab Mode stages, Unity cannot save a link to another scene. The editor clears those references and prompts you to reassign them. Check waypoints and event listeners as well as the main target.
+
+The step clipboard is shared across sequencer views until scripts reload or you copy another step. It leaves the system text clipboard alone. Each paste is one Undo operation.
 
 ## Other steps and actions
 
