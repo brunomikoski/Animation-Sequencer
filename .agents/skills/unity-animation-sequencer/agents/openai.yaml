@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unity Animation Sequencer"
+  short_description: "Author, preview and tune Unity UI tween components"
+  default_prompt: "Use $unity-animation-sequencer to add a subtle slide and fade to the selected panel, then preview and verify the reset."
