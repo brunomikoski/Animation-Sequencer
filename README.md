@@ -1,215 +1,92 @@
 # Animation Sequencer
 
-<p align="center">
-    <a href="https://github.com/brunomikoski/Animation-Sequencer/blob/master/LICENSE.md">
-		<img alt="GitHub license" src ="https://img.shields.io/github/license/Thundernerd/Unity3D-PackageManagerModules" />
-	</a>
+Build an animation on a GameObject and play it directly in the Unity Inspector. Drag in targets, combine tweens, then scrub the result and adjust the timing without entering Play Mode. The **Animation Sequencer Controller** component stores the sequence in your scene or prefab.
 
-</p> 
-<p align="center">
-	<a href="https://www.codacy.com/gh/brunomikoski/Animation-Sequencer/dashboard?utm_source=github.com&amp;utm_medium=referral&amp;utm_content=brunomikoski/Animation-Sequencer&amp;utm_campaign=Badge_Grade"><img src="https://app.codacy.com/project/badge/Grade/ab4c5923ca0545c9b8c85d87adbd689a"/></a>
-    <a href="https://openupm.com/packages/com.brunomikoski.animationsequencer/">
-        <img src="https://img.shields.io/npm/v/com.brunomikoski.animationsequencer?label=openupm&amp;registry_uri=https://package.openupm.com" />
-    </a>
+[Install](#install) · [First animation](#animate-a-panel) · [Inspector guide](Documentation~/index.md) · [Scripting](Documentation~/scripting.md) · [What's changed](CHANGELOG.md)
 
-  <a href="https://github.com/brunomikoski/Animation-Sequencer/issues">
-     <img alt="GitHub issues" src ="https://img.shields.io/github/issues/brunomikoski/Animation-Sequencer" />
-  </a>
+**Using an AI assistant?** This repo includes a [portable skill](.agents/skills/unity-animation-sequencer/SKILL.md) for creating and tuning editable sequences. [Set it up or try a prompt](#use-with-ai).
 
-  <a href="https://github.com/brunomikoski/Animation-Sequencer/pulls">
-   <img alt="GitHub pull requests" src ="https://img.shields.io/github/issues-pr/brunomikoski/Animation-Sequencer" />
-  </a>
-  
-  <img alt="GitHub last commit" src ="https://img.shields.io/github/last-commit/brunomikoski/Animation-Sequencer" />
-</p>
+![A checkpoint panel fades and slides into place while the Inspector shows six steps and a moving playhead](Documentation~/images/checkpoint.gif)
 
-<p align="center">
-    	<a href="https://github.com/brunomikoski">
-        	<img alt="GitHub followers" src="https://img.shields.io/github/followers/brunomikoski?style=social">
-	</a>	
-	<a href="https://twitter.com/brunomikoski">
-		<img alt="Twitter Follow" src="https://img.shields.io/twitter/follow/brunomikoski?style=social">
-	</a>
-</p>
+The panel, badge and progress bar share a start time. The bar finishes at 0.59 s, then a short wait separates the entrance from the final pulse. [Recreate the six steps](Documentation~/index.md#checkpoint-panel).
 
-I LOVE Tween, I love DOTween even more! But having to wait for a recompilation every time you tweak a single value on some animation it's frustrating! Even more complicated is properly have to visualize the entire animation in your head and having to wait until you reach your animation to see what you have done! That's why I created the Animation Sequencer, it is (~~cloned~~) **HEAVILY INSPIRED** from [Space Ape](https://spaceapegames.com/) amazing [Creative Engineering: Balancing & Juicing with Animations](https://youtu.be/4JoBw212Kyg) presentation.
+| UI Toolkit · Staggered cards | Scene objects · Chest and particles |
+| --- | --- |
+| ![Three UI Toolkit cards rise in sequence and the selected card grows](Documentation~/images/ui-toolkit-cards.gif) | ![A latch turns, the lid opens and a spinning gem rises with a burst of particles](Documentation~/images/chest.gif) |
+| [Animate named elements](Documentation~/index.md#upgrade-cards) with opacity, translation and scale. | [Time a reveal](Documentation~/index.md#treasure-chest) with local transforms and a joined particle step. |
 
-*This is still in heavy development, please use it carefully*
+## Install
 
+This checkout targets **Unity 2022.3 or later**. The examples here use **Unity 6.6 and DOTween 1.3.045**. The UI Toolkit rewrite is unreleased. If you're upgrading, read the [migration notes](CHANGELOG.md#upgrading).
 
-<p align="center">
-  <img alt="Example" src="https://user-images.githubusercontent.com/600419/109826506-c299cb00-7c32-11eb-8b0d-8c0e97c4b5b7.gif">
-   <img alt="Example" src="https://user-images.githubusercontent.com/600419/128615966-ee93d57b-9cfe-4402-9f9c-ded83ef2b0e8.gif">
+1. Install [DOTween](https://dotween.demigiant.com/download.php) separately for the default playback backend. Open **Tools → Demigiant → DOTween Utility Panel**, run Setup, enable the UI module and generate the `DOTween.Modules` assembly definition.
+2. In Unity's Package Manager, choose **Install package from disk** and select [package.json](package.json) from this checkout. Alternatively, put the checkout at `Packages/com.brunomikoski.animationsequencer` in your Unity project.
+3. Select a GameObject and choose **Add Component → UI → Animation Sequencer Controller**.
 
-</p>
+For published versions, see [OpenUPM](https://openupm.com/packages/com.brunomikoski.animationsequencer/) or use `https://github.com/brunomikoski/Animation-Sequencer.git` in Package Manager. Check that the version you install includes the features you want.
 
+## Animate a panel
 
-## Features
-- Allow you to create a complex sequence of Tweens/Actions and play on Editor Mode!
-- User Friendly interface with a lot of customization
-- Easy to extend with project specific actions
-- Chain sequences and control entire animated windows with a single interface
-- Searchable actions allowing fast interactions and updates
-- Can be used for any type of Objects, UI or anything you want! 
+1. Place a uGUI panel in its final pose. Add a **Canvas Group** and an **Animation Sequencer Controller**.
+2. Choose **UI Presets → Fade In**, then **UI Presets → Slide In**. Select the second row and set **Flow Type → Join** to start both steps together.
+3. Press **Play** in the component toolbar. Drag the scrubber, adjust an ease or drag the right edge of a timing bar. **Stop** restores the original values.
+4. Set **Settings → Autoplay Mode** to **On Enable** for a reusable panel or **Nothing** for manual playback. Turn on **Unscaled Time** if the animation should run while the game is paused.
 
-## Built in Steps
- - Tween Target 
-    - DOAnchoredPosition
-    - DOMove
-    - DOScale
-    - DORotate
-    - DOFade (Canvas Group)
-    - DOFade (Graphic)
-    - DOPath
-    - DOShake (Position/Rotation/Scale)
-    - DOPunch (Position/Rotation/Scale)
-    - DOText (TextMeshPro Support)
-    - DOFill  
- - Play Particle System
- - Play Animation Sequencer
+To animate a child, drag it from the Hierarchy onto the step list and choose a preset or action. For a UI Document, choose **Element Opacity**, **Element Translate** or **Element Scale** and use **Pick** to select a named element.
 
-## How to use?
-- Animation Sequencer rely on DOTween for now, so it a requirement that you have `DOTween` on your project with properly created `asmdef` for it (Created by the `DOTween` setup panel)
-- Add the Animation Sequencer to any GameObject and start your animation! 
-- Using the <kbd>+</kbd> button under the `Animation Steps` you can add a new step
-- Select <kbd>Tween Target</kbd>
-- Use the <kbd>Add Actions</kbd> to add specific tweens to your target
-- Press play on the Preview bar to view it on Editor Time.
-- To play it by code, just call use `animationSequencer.Play();`
+The UI Toolkit Inspector is the full editor. If you need to keep a sequence open while selecting other objects, use **Window → Animation → Animation Sequencer** and enable **Lock**.
 
-## FAQ
+## Play from code
 
-<details>
-<summary>I'm seeing a bunch of errors  like `error CS1929: 'CanvasGroup' does not contain a definition for 'DOFade'`</summary> 
-This means that you don't have the DOTween setup complete with Asmdef files, make sure you do it by the menu: `Tools/Demigiant/DOTween Utility Panel`
-	
-</details>
-<details>
-    
-<summary>How can I create my custom actions?</summary> 
-To create a custom action there's a few things you need to do, first your class needs to be `[Serializable]` in order to be properly displayed on inspector.
-Now you need to make sure whatever you are doing, you are connecting it with the Sequence, like the example bellow.
-Also notice that in this case I'm adding the Duration its getting the lenght from the clip
+Assign the controller in the Inspector. Reference the `BrunoMikoski.AnimationSequencer` assembly if your script uses an assembly definition.
 
-```c#
-[Serializable]
- public class PlayLegacyAnimation : AnimationStepBase
- {
-     public override string DisplayName => "Play Legacy Animation";
+```csharp
+using BrunoMikoski.AnimationSequencer;
+using UnityEngine;
 
-     [SerializeField]
-     private Animation animation;
-
-     public override void AddTweenToSequence(Sequence animationSequence)
-     {
-         animationSequence.AppendInterval(Delay);
-         animationSequence.AppendCallback(
-             () =>
-             {
-                 animation.Play();
-             }
-         );
-         animationSequence.AppendInterval(animation.clip.length);
-     }
- }
-```
-
-</details>
-
-<details>
-
-<summary>I have my own DOTween extensions, can I use that? </summary>
-
-Absolutely! The same as the step, you can add any new DOTween action by extending `DOTweenActionBase`. In order to avoid any performance issues all the tweens are created on the PrepareToPlay method on Awake, and are paused.
-
-```c#
-[Serializable]
-public sealed class ChangeMaterialStrengthDOTweenAction : DOTweenActionBase
+public sealed class PanelMotion : MonoBehaviour
 {
-    public override string DisplayName => "Change Material Strength";
-        
-    public override Type TargetComponentType => typeof(Renderer);
+    [SerializeField]
+    private AnimationSequencerController entrance;
 
-    [SerializeField, Range(0,1)]
-    private float materialStrength = 1;
-
-     public override bool CreateTween(GameObject target, float duration, int loops, LoopType loopType)
-     {
-        Renderer renderer = target.GetComponent<Renderer>();
-        if (renderer == null)
-            return false;
-
-        TweenerCore<float, float, FloatOptions> materialTween = renderer.sharedMaterial.DOFloat(materialStrength, "Strength", duration);
-        
-        SetTween(materialTween, loops, loopType);
-        return true;
-    }
+    public void Open() => entrance.PlayForward(resetFirst: false);
+    public void Close() => entrance.PlayBackwards(completeFirst: false);
+    public void ResetPanel() => entrance.StopAndRestore();
 }
 ```
 
-![custom-tween-action](https://user-images.githubusercontent.com/600419/109774425-3965a280-7bf8-11eb-9bfe-90b0be8b8617.gif)
+Set **Autoplay Mode** to **Nothing** and turn **Auto Kill** off for this example. That keeps the playback available for reversal after the entrance finishes. See [callbacks, custom actions and alternate backends](Documentation~/scripting.md).
 
-</details>
+## Use with AI
 
-<details>
-    <summary>Using custom animation curve as easing </summary>
-    
-You can use the Custom ease to define an *AnimationCurve* for the Tween.
-    
-![custom-ease](https://user-images.githubusercontent.com/600419/109780020-7af94c00-7bfe-11eb-8f0f-52480dd97ea3.gif)
+The [`unity-animation-sequencer` skill](.agents/skills/unity-animation-sequencer/) teaches an assistant how to choose actions, preserve existing steps, tune easing and check that Stop restores the original pose. It lives in this repository's hidden `.agents` folder. If you installed the package through Package Manager, get the skill from this repository too.
 
-</details>
+- **Codex** · Copy the entire [skill folder](.agents/skills/unity-animation-sequencer/) to `<your Unity project>/.agents/skills/unity-animation-sequencer/`. If you work from this repository's root, the skill is already in place. See [Codex skill discovery](https://developers.openai.com/codex/skills/).
+- **Other assistants** · Attach [SKILL.md](.agents/skills/unity-animation-sequencer/SKILL.md) or ask the assistant to read it from this checkout. It includes an Inspector workflow and optional Unity CLI helpers.
 
-<details>
-   <summary>What are the differences between the initialization settings</summary>
-	
-- <kbd>None</kbd> *Don't do anything on the AnimationSequencer Awake method*	
-- <kbd>PrepareToPlayOnAwake</kbd> *This will make sure the Tweens that are from are prepared to play at the intial value on Awake.*
-- <kbd>PlayOnAwake</kbd> Will play the tween on Awake.*
-   
-</details>
+Try this with a UI panel selected in a connected editor.
 
-## System Requirements
-Unity 2018.4.0 or later versions
+> Use $unity-animation-sequencer to fade in the selected panel and slide it up 24 points. Stagger its three icons by 0.06 seconds. Keep existing events and leave every timing editable. Preview the result, stop and verify the resting pose.
 
-
-## How to install
-
-	
-	
-<details>
-<summary>Add from OpenUPM <em>| via scoped registry, recommended</em></summary>
-
-This package is available on OpenUPM: https://openupm.com/packages/com.brunomikoski.animationsequencer
-
-To add it the package to your project:
-
-- open `Edit/Project Settings/Package Manager`
-- add a new Scoped Registry:
-  ```
-  Name: OpenUPM
-  URL:  https://package.openupm.com/
-  Scope(s): com.brunomikoski
-            com.demigiant
-  ```
-- click <kbd>Save</kbd>
-- open Package Manager
-- click <kbd>+</kbd>
-- select <kbd>Add from Git URL</kbd>
-- paste `com.brunomikoski.animationsequencer`
-- click <kbd>Add</kbd>
-</details>
+The skill supplies instructions. An assistant needs access to your Unity project to edit it and a connected editor to preview it.
 
 <details>
-<summary>Add from GitHub | <em>not recommended, no updates :( </em></summary>
+<summary>Earlier examples from the IMGUI Inspector</summary>
 
-You can also add it directly from GitHub on Unity 2019.4+. Note that you won't be able to receive updates through Package Manager this way, you'll have to update manually.
+These recordings show the previous controls. See the [current Inspector guide](Documentation~/index.md) for the UI Toolkit workflow.
 
-- open Package Manager
-- click <kbd>+</kbd>
-- select <kbd>Add from Git URL</kbd>
-- paste `https://github.com/brunomikoski/Animation-Sequencer.git`
-- click <kbd>Add</kbd>
+![Original Animation Sequencer example](https://user-images.githubusercontent.com/600419/109826506-c299cb00-7c32-11eb-8b0d-8c0e97c4b5b7.gif)
+![Original sequence preview](https://user-images.githubusercontent.com/600419/128615966-ee93d57b-9cfe-4402-9f9c-ded83ef2b0e8.gif)
+
+The original custom tween and animation curve controls are shown below. For a current extension example, see [Add a DOTween action](Documentation~/scripting.md#add-a-dotween-action).
+
+![Adding a custom tween action in the original Inspector](https://user-images.githubusercontent.com/600419/109774425-3965a280-7bf8-11eb-9bfe-90b0be8b8617.gif)
+![Editing a custom ease curve in the original Inspector](https://user-images.githubusercontent.com/600419/109780020-7af94c00-7bfe-11eb-8f0f-52480dd97ea3.gif)
+
 </details>
 
+## Credits and license
 
+Inspired by Space Ape's [Creative Engineering presentation](https://youtu.be/4JoBw212Kyg).
+
+Animation Sequencer uses the [MIT License](LICENSE). DOTween has [its own license](https://dotween.demigiant.com/license.php).
