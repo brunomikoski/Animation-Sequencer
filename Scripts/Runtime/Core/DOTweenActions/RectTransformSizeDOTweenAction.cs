@@ -1,7 +1,10 @@
-﻿#if DOTWEEN_ENABLED
 using System;
 using BrunoMikoski.AnimationSequencer;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+using DG.Tweening.Core;
+using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -28,7 +31,7 @@ namespace BrunoMikoski.AnimationSequencer
             set => axisConstraint = value;
         }
 
-
+#if DOTWEEN || DOTWEEN_ENABLED
         private RectTransform previousTarget;
         private Vector2 previousSize;
 
@@ -36,7 +39,7 @@ namespace BrunoMikoski.AnimationSequencer
         {
             previousTarget = target.transform as RectTransform;
             previousSize = previousTarget.sizeDelta;
-            var tween = previousTarget.DOSizeDelta(sizeDelta, duration);
+            TweenerCore<Vector2, Vector2, VectorOptions> tween = previousTarget.DOSizeDelta(sizeDelta, duration);
             tween.SetOptions(axisConstraint);
 
             return tween;
@@ -49,6 +52,6 @@ namespace BrunoMikoski.AnimationSequencer
 
             previousTarget.sizeDelta = previousSize;
         }
+#endif
     }
 }
-#endif

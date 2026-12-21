@@ -1,67 +1,51 @@
-﻿using System.IO;
-using System.Linq;
-using UnityEngine;
 using UnityEditor;
+using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
 {
-    public class EditorDefaultResourceSingleton<T> : ScriptableObject
-    where T : ScriptableObject
+    public class EditorDefaultResourceSingleton<T> : ScriptableObject where T : ScriptableObject
     {
         private static T instance;
+
+        static EditorDefaultResourceSingleton()
+        {
+            EditorApplication.projectChanged += ForgetFallback;
+        }
+
         public static T Instance
         {
             get
             {
-                if (instance == null)
-                    instance = LoadOrCreateInstance();
+                if (instance != null)
+                    return instance;
+
+                if (!TryToLoadInstance(out instance))
+                {
+                    instance = CreateInstance<T>();
+                    instance.hideFlags = HideFlags.HideAndDontSave;
+                }
+
                 return instance;
             }
         }
 
-        private static T LoadOrCreateInstance()
+        private static void ForgetFallback()
         {
-            if (!TryToLoadInstance(out T resultInstance))
-            {
-                resultInstance = CreateInstance<T>();
-                
-                string absolutePath = Path.GetFullPath("Assets/Editor Default Resources");
-
-                if (!Directory.Exists(absolutePath))
-                    Directory.CreateDirectory(absolutePath);
-                
-                AssetDatabase.Refresh();
-                AssetDatabase.CreateAsset(resultInstance, $"Assets/Editor Default Resources/{typeof(T).Name}.asset");
-                AssetDatabase.SaveAssets();
-                AssetDatabase.Refresh();
-                return resultInstance;
-            }
-
-            return resultInstance;
+            if (instance != null && !EditorUtility.IsPersistent(instance))
+                DestroyImmediate(instance);
         }
 
-        public static bool Exist()
-        {
-            return TryToLoadInstance(out _);
-        }
+        public static bool Exist() => TryToLoadInstance(out _);
 
         private static bool TryToLoadInstance(out T result)
         {
-            string registryGUID = AssetDatabase.FindAssets($"t:{typeof(T).Name}")
-                .FirstOrDefault();
-            if (!string.IsNullOrEmpty(registryGUID))
-            {
-               T instance = (T) AssetDatabase.LoadAssetAtPath<ScriptableObject>(
-                    AssetDatabase.GUIDToAssetPath(registryGUID)
-                );
-               if (instance != null)
-               {
-                   result = instance;
-                   return true;
-               }
-            }
+            string[] assets = AssetDatabase.FindAssets($"t:{typeof(T).Name}");
             result = null;
-            return false;
+            if (assets.Length == 0)
+                return false;
+
+            result = AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(assets[0]));
+            return result != null;
         }
     }
 }

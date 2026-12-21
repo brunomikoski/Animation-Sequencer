@@ -1,13 +1,11 @@
-﻿#if DOTWEEN_ENABLED
 using System;
-using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class SetTargetGraphicPropertiesStep : AnimationStepBase
+    public sealed class SetTargetGraphicPropertiesStep : SetTargetStep
     {
         [SerializeField]
         private Graphic targetGraphic;
@@ -18,28 +16,26 @@ namespace BrunoMikoski.AnimationSequencer
         private Color originalColor;
         
         public override string DisplayName => "Set Target Graphic Properties";
-        public override void AddTweenToSequence(Sequence animationSequence)
-        {
-            Sequence behaviourSequence = DOTween.Sequence();
-            behaviourSequence.SetDelay(Delay);
+        public override UnityEngine.Object Target => targetGraphic;
 
-            behaviourSequence.AppendCallback(() =>
-            {
-                originalColor = targetGraphic.color; 
-                targetGraphic.color = targetColor;
-            });
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(behaviourSequence);
-            else
-                animationSequence.Append(behaviourSequence);
+        public override void Capture()
+        {
+            originalColor = targetGraphic.color;
+        }
+
+        public override void Apply()
+        {
+            targetGraphic.color = targetColor;
         }
 
         public override void ResetToInitialState()
         {
+            if (targetGraphic == null)
+                return;
+
             targetGraphic.color = originalColor;
         }
-        
-        
+
         public override string GetDisplayNameForEditor(int index)
         {
             string display = "NULL";
@@ -50,4 +46,3 @@ namespace BrunoMikoski.AnimationSequencer
         } 
     }
 }
-#endif

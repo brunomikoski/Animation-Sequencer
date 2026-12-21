@@ -1,8 +1,8 @@
-#if DOTWEEN_ENABLED
 #if TMP_ENABLED
-
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using TMPro;
 using UnityEngine;
 
@@ -10,9 +10,8 @@ namespace BrunoMikoski.AnimationSequencer
 {
 
     [Serializable]
-    public sealed class TMP_FadeDOTweenAction : DOTweenActionBase
+    public sealed class TMP_FadeDOTweenAction : ComponentTweenAction<TMP_Text>
     {
-        public override Type TargetComponentType => typeof(TMP_Text);
         public override string DisplayName => "TMP Fade Text";
 
         [SerializeField]
@@ -22,49 +21,26 @@ namespace BrunoMikoski.AnimationSequencer
             get => alpha;
             set => alpha = value;
         }
-        
-        private TMP_Text tmpTextComponent;
+
+#if DOTWEEN || DOTWEEN_ENABLED
         private float previousAlpha;
 
-        protected override Tweener GenerateTween_Internal(GameObject target, float duration)
+        protected override Tweener CreateTween(TMP_Text tmpTextComponent, float duration)
         {
-            if (tmpTextComponent == null)
-            {
-                tmpTextComponent = target.GetComponent<TMP_Text>();
-                if (tmpTextComponent == null)
-                {
-                    Debug.LogError($"{target} does not have {TargetComponentType} component");
-                    return null;
-                }
-            }
-
             previousAlpha = tmpTextComponent.alpha;
-            var tween = tmpTextComponent.DOFade(alpha, duration);
+            Tweener tween = tmpTextComponent.DOFade(alpha, duration);
 
-#if UNITY_EDITOR 
-            if (!Application.isPlaying)
-            {
-                // Work around a Unity bug where updating the colour does not cause any visual change outside of PlayMode.
-                // https://forum.unity.com/threads/editor-scripting-force-color-update.798663/
-                tween.OnUpdate(() =>
-                {
-                    tmpTextComponent.transform.localScale = new Vector3(1.001f, 1.001f, 1.001f);
-                    tmpTextComponent.transform.localScale = new Vector3(1, 1, 1);
-                });
-            }
-#endif
-            
             return tween;
         }
 
         public override void ResetToInitialState()
         {
-            if (tmpTextComponent == null)
+            if (PreviousTarget == null)
                 return;
 
-            tmpTextComponent.alpha = previousAlpha;
+            PreviousTarget.alpha = previousAlpha;
         }
+#endif
     }
 }
-#endif
 #endif

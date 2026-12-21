@@ -1,6 +1,7 @@
-#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -24,23 +25,24 @@ namespace BrunoMikoski.AnimationSequencer
 
         public bool AllowCallbacks { get; set; } = true;
 
+        public void Invoke()
+        {
+            if (AllowCallbacks && (!IsSkippingToEnd || invokeOnSkipToEnd))
+                callback.Invoke();
+        }
+
+#if DOTWEEN || DOTWEEN_ENABLED
         public override void AddTweenToSequence(Sequence animationSequence)
         {
             Sequence sequence = DOTween.Sequence();
-            sequence.SetDelay(Delay);
-            sequence.AppendCallback(() =>
-            {
-                if (AllowCallbacks && !IsSkippingToEnd || invokeOnSkipToEnd)
-                {
-                    callback.Invoke();
-                }
-            });
-            
-            if (FlowType == FlowType.Append)
-                animationSequence.Append(sequence);
+            if (AnimationSequencerController.InvokeEvents)
+                sequence.AppendCallback(Invoke);
             else
-                animationSequence.Join(sequence);
+                sequence.AppendInterval(0);
+
+            AppendOrJoin(animationSequence, sequence);
         }
+#endif
 
         public override void ResetToInitialState()
         {
@@ -66,4 +68,3 @@ namespace BrunoMikoski.AnimationSequencer
         }
     }
 }
-#endif

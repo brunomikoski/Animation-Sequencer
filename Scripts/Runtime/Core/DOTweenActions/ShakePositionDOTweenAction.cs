@@ -1,6 +1,7 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -51,6 +52,7 @@ namespace BrunoMikoski.AnimationSequencer
             set => fadeout = value;
         }
 
+#if DOTWEEN || DOTWEEN_ENABLED
         private Transform previousTarget;
         private Vector3 previousPosition;
 
@@ -70,6 +72,6 @@ namespace BrunoMikoski.AnimationSequencer
             
             previousTarget.position = previousPosition;
         }
+#endif
     }
 }
-#endif

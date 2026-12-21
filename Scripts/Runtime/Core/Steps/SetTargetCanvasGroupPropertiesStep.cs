@@ -1,12 +1,10 @@
-#if DOTWEEN_ENABLED
 using System;
-using DG.Tweening;
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class SetTargetCanvasGroupPropertiesStep : AnimationStepBase
+    public sealed class SetTargetCanvasGroupPropertiesStep : SetTargetStep
     {
         [SerializeField]
         private CanvasGroup targetCanvasGroup;
@@ -17,27 +15,26 @@ namespace BrunoMikoski.AnimationSequencer
         private float originalAlpha;
         
         public override string DisplayName => "Set Target Canvas Group Properties";
-        public override void AddTweenToSequence(Sequence animationSequence)
-        {
-            Sequence behaviourSequence = DOTween.Sequence();
-            behaviourSequence.SetDelay(Delay);
+        public override UnityEngine.Object Target => targetCanvasGroup;
 
-            behaviourSequence.AppendCallback(() =>
-            {
-                originalAlpha = targetCanvasGroup.alpha; 
-                targetCanvasGroup.alpha = targetAlpha;
-            });
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(behaviourSequence);
-            else
-                animationSequence.Append(behaviourSequence);
+        public override void Capture()
+        {
+            originalAlpha = targetCanvasGroup.alpha;
+        }
+
+        public override void Apply()
+        {
+            targetCanvasGroup.alpha = targetAlpha;
         }
 
         public override void ResetToInitialState()
         {
+            if (targetCanvasGroup == null)
+                return;
+
             targetCanvasGroup.alpha = originalAlpha;
         }
-        
+
         public override string GetDisplayNameForEditor(int index)
         {
             string display = "NULL";
@@ -48,4 +45,3 @@ namespace BrunoMikoski.AnimationSequencer
         } 
     }
 }
-#endif

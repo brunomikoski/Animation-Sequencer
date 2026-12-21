@@ -1,8 +1,9 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -29,6 +30,7 @@ namespace BrunoMikoski.AnimationSequencer
             set => axisConstraint = value;
         }
 
+#if DOTWEEN || DOTWEEN_ENABLED
         private Vector3? previousState;
         private GameObject previousTarget;
 
@@ -37,7 +39,7 @@ namespace BrunoMikoski.AnimationSequencer
             previousState = target.transform.localScale;
             previousTarget = target;
             
-            TweenerCore<Vector3, Vector3, VectorOptions> scaleTween = target.transform.DOScale(scale, duration).SetEase(ease);
+            TweenerCore<Vector3, Vector3, VectorOptions> scaleTween = target.transform.DOScale(scale, duration);
             scaleTween.SetOptions(axisConstraint);
 
             return scaleTween;
@@ -45,11 +47,14 @@ namespace BrunoMikoski.AnimationSequencer
 
         public override void ResetToInitialState()
         {
+            if (previousTarget == null)
+                return;
+
             if (!previousState.HasValue)
                 return;
 
             previousTarget.transform.localScale = previousState.Value;
         }
+#endif
     }
 }
-#endif

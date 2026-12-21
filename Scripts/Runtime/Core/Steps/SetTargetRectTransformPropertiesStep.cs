@@ -1,12 +1,10 @@
-﻿#if DOTWEEN_ENABLED
 using System;
-using DG.Tweening;
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class SetTargetRectTransformPropertiesStep : AnimationStepBase
+    public sealed class SetTargetRectTransformPropertiesStep : SetTargetStep
     {
         public override string DisplayName => "Set Target RectTransform Properties";
         [SerializeField]
@@ -33,82 +31,55 @@ namespace BrunoMikoski.AnimationSequencer
         private Vector2 pivot = new Vector2(0.5f, 0.5f);
 
         private Vector3 originalPosition;
-        private Vector3 originalEulerAngles;
+        private Quaternion originalRotation;
         private Vector3 originalScale;
         private Vector2 originalAnchorMin;
         private Vector2 originalAnchorMax;
-        private Vector2 originalAnchoredPosition;
         private Vector2 originalSizeDelta;
         private Vector2 originalPivot;
         
-        public override void AddTweenToSequence(Sequence animationSequence)
+        public override UnityEngine.Object Target => targetRectTransform;
+
+        public override void Capture()
         {
-            Sequence behaviourSequence = DOTween.Sequence();
-            behaviourSequence.SetDelay(Delay);
+            originalPosition = targetRectTransform.anchoredPosition3D;
+            originalRotation = targetRectTransform.localRotation;
+            originalScale = targetRectTransform.localScale;
+            originalAnchorMin = targetRectTransform.anchorMin;
+            originalAnchorMax = targetRectTransform.anchorMax;
+            originalSizeDelta = targetRectTransform.sizeDelta;
+            originalPivot = targetRectTransform.pivot;
+        }
 
-            behaviourSequence.AppendCallback(() =>
-            {
-                if (useLocal)
-                {
-                    originalPosition = targetRectTransform.localPosition;
-                    originalEulerAngles = targetRectTransform.localEulerAngles;
-                    
-                    targetRectTransform.localPosition = position;
-                    targetRectTransform.localEulerAngles = eulerAngles;
-                }
-                else
-                {
-                    originalPosition = targetRectTransform.position;
-                    originalEulerAngles = targetRectTransform.eulerAngles;
-                    
-                    targetRectTransform.position = position;
-                    targetRectTransform.eulerAngles = eulerAngles;
-                }
-
-
-                targetRectTransform.anchorMin = anchorMin;
-                targetRectTransform.anchorMax = anchorMax;
-                targetRectTransform.anchoredPosition = anchoredPosition;
-                targetRectTransform.sizeDelta = sizeDelta;
-                targetRectTransform.pivot = pivot;
-                
-                
-                originalAnchorMin = targetRectTransform.anchorMin;
-                originalAnchorMax = targetRectTransform.anchorMax;
-                originalAnchoredPosition = targetRectTransform.anchoredPosition;
-                originalSizeDelta = targetRectTransform.sizeDelta;
-                originalPivot = targetRectTransform.pivot;
-                
-                originalScale = targetRectTransform.localScale; 
-                targetRectTransform.localScale = scale;
-            });
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(behaviourSequence);
+        public override void Apply()
+        {
+            if (useLocal)
+                targetRectTransform.SetLocalPositionAndRotation(position, Quaternion.Euler(eulerAngles));
             else
-                animationSequence.Append(behaviourSequence);
+                targetRectTransform.SetPositionAndRotation(position, Quaternion.Euler(eulerAngles));
+
+            targetRectTransform.localScale = scale;
+            targetRectTransform.anchorMin = anchorMin;
+            targetRectTransform.anchorMax = anchorMax;
+            targetRectTransform.pivot = pivot;
+            targetRectTransform.sizeDelta = sizeDelta;
+            targetRectTransform.anchoredPosition = anchoredPosition;
         }
 
         public override void ResetToInitialState()
         {
-            if (useLocal)
-            {
-                targetRectTransform.localPosition = originalPosition;
-                targetRectTransform.localEulerAngles = originalEulerAngles;
-            }
-            else
-            {
-                targetRectTransform.position = originalPosition;
-                targetRectTransform.eulerAngles = originalEulerAngles;
-            }
-            targetRectTransform.localScale = originalScale;
-            
+            if (targetRectTransform == null)
+                return;
+
             targetRectTransform.anchorMin = originalAnchorMin;
             targetRectTransform.anchorMax = originalAnchorMax;
-            targetRectTransform.anchoredPosition = originalAnchoredPosition;
-            targetRectTransform.sizeDelta = originalSizeDelta;
             targetRectTransform.pivot = originalPivot;
+            targetRectTransform.sizeDelta = originalSizeDelta;
+            targetRectTransform.anchoredPosition3D = originalPosition;
+            targetRectTransform.localRotation = originalRotation;
+            targetRectTransform.localScale = originalScale;
         }
-        
+
         public override string GetDisplayNameForEditor(int index)
         {
             string display = "NULL";
@@ -120,4 +91,3 @@ namespace BrunoMikoski.AnimationSequencer
 
     }
 }
-#endif

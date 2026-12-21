@@ -1,4 +1,3 @@
-﻿#if DOTWEEN_ENABLED
 using System;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -10,8 +9,20 @@ namespace BrunoMikoski.AnimationSequencer
     {
         [FormerlySerializedAs("rectTransform")] [SerializeField]
         private RectTransform target;
+        public RectTransform Target => target;
 
         public override string DisplayName => "Move to RectTransform Anchored Position";
+
+        public override bool TryGetIssue(out string issue)
+        {
+            if (target == null)
+            {
+                issue = "Assign a destination transform.";
+                return true;
+            }
+
+            return base.TryGetIssue(out issue);
+        }
 
         protected override Vector2 GetPosition()
         {
@@ -19,4 +30,3 @@ namespace BrunoMikoski.AnimationSequencer
         }
     }
 }
-#endif

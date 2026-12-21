@@ -1,14 +1,17 @@
-#if DOTWEEN_ENABLED
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#if TMP_ENABLED
 using TMPro;
+#endif
 using UnityEngine.UI;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     public static class DOTweenExtensions
     {
+#if TMP_ENABLED
         public static TweenerCore<string, string, StringOptions> DOText(this TMP_Text target, string endValue, float duration, bool richTextEnabled = true, ScrambleMode scrambleMode = ScrambleMode.None, string scrambleChars = null)
         {
             if (endValue == null) {
@@ -20,6 +23,7 @@ namespace BrunoMikoski.AnimationSequencer
             return t;
         }
         
+#endif
         public static TweenerCore<string, string, StringOptions> DOText(this Text target, string endValue, float duration, bool richTextEnabled = true, ScrambleMode scrambleMode = ScrambleMode.None, string scrambleChars = null)
         {
             if (endValue == null) {

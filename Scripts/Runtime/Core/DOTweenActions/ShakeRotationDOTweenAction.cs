@@ -1,6 +1,7 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -43,7 +44,7 @@ namespace BrunoMikoski.AnimationSequencer
             set => fadeout = value;
         }
 
-
+#if DOTWEEN || DOTWEEN_ENABLED
         private Transform previousTarget;
         private Quaternion previousRotation;
 
@@ -64,6 +65,6 @@ namespace BrunoMikoski.AnimationSequencer
             
             previousTarget.rotation = previousRotation;
         }
+#endif
     }
 }
-#endif

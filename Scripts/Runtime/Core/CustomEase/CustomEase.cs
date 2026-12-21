@@ -1,8 +1,8 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using BrunoMikoski.AnimationSequencer;
 using DG.Tweening;
-using DG.Tweening.Core.Easing;
+#endif
 using JetBrains.Annotations;
 using UnityEngine;
 
@@ -17,7 +17,7 @@ namespace BrunoMikoski.AnimationSequencer
         [SerializeField]
         private AnimationCurve curve;
 
-        private EaseFunction easeFunction;
+        public AnimationCurve Curve => curve;
 
 
         public bool UseCustomCurve => ease == Ease.INTERNAL_Custom;
@@ -26,13 +26,11 @@ namespace BrunoMikoski.AnimationSequencer
         {
             this.curve = curve;
             ease = Ease.INTERNAL_Custom;
-            easeFunction = new EaseCurve(curve).Evaluate;
         }
 
         public CustomEase(Ease ease)
         {
             this.ease = ease;
-            easeFunction = null;
             curve = null;
         }
 
@@ -56,20 +54,15 @@ namespace BrunoMikoski.AnimationSequencer
             float overshootOrAmplitude = 1.70158f)
         {
             if (UseCustomCurve)
-            {
-                if (easeFunction == null)
-                    easeFunction = new EaseCurve(curve).Evaluate;
+                return curve.Evaluate(time / duration);
 
-                return EaseManager.Evaluate(Ease.INTERNAL_Custom, easeFunction, time, duration,
-                    overshootOrAmplitude, DOTween.defaultEasePeriod);
-            }
-            else
-            {
-                return EaseManager.Evaluate(ease, null, time, duration,
-                    overshootOrAmplitude, DOTween.defaultEasePeriod);
-            }
+            if (AnimationSequencerController.Backend == null)
+                throw new InvalidOperationException("Assign a sequence backend to evaluate a built-in ease.");
+
+            return AnimationSequencerController.Backend.Evaluate(this, time, duration, overshootOrAmplitude);
         }
 
+#if DOTWEEN || DOTWEEN_ENABLED
         public void ApplyTo(TweenParams tweenParams)
         {
             if (UseCustomCurve)
@@ -87,6 +80,7 @@ namespace BrunoMikoski.AnimationSequencer
                 tween.SetEase(ease);
         }
 
+#endif
         public bool Equals(CustomEase other)
         {
             return ease == other.ease && (ease != Ease.INTERNAL_Custom || Equals(curve, other.curve));
@@ -107,6 +101,7 @@ namespace BrunoMikoski.AnimationSequencer
     }
 }
 
+#if DOTWEEN || DOTWEEN_ENABLED
 namespace DG.Tweening
 {
     public static partial class CustomEaseExtensions

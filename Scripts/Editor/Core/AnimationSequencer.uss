@@ -1,0 +1,365 @@
+.sequencer {
+    --seq-border: rgba(0, 0, 0, 0.32);
+    --seq-track: rgba(0, 0, 0, 0.23);
+    --seq-bar: rgb(80, 146, 199);
+    --seq-joined: rgb(78, 166, 154);
+}
+
+.sequencer.seq-light {
+    --seq-border: rgba(0, 0, 0, 0.2);
+    --seq-track: rgba(0, 0, 0, 0.12);
+    --seq-bar: rgb(49, 106, 163);
+    --seq-joined: rgb(31, 113, 103);
+}
+
+#AnimationSequencer {
+    margin-top: 2px;
+    margin-bottom: 4px;
+}
+
+.sequencer .seq-caption {
+    opacity: 0.8;
+    font-size: 11px;
+    -unity-text-align: middle-right;
+    flex-shrink: 0;
+    padding-right: 4px;
+}
+
+.sequencer .seq-title {
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    margin-left: 5px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+#AnimationSequencer > .unity-foldout > .unity-foldout__toggle > .seq-caption,
+#AnimationSequencer .seq-action > .unity-foldout__toggle > #RemoveAction {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+#AnimationSequencer > .unity-foldout > .unity-foldout__toggle,
+#AnimationSequencer .seq-action > .unity-foldout__toggle {
+    min-height: 21px;
+}
+
+#AnimationSequencer .unity-toolbar {
+    height: 24px;
+    align-items: center;
+    border-top-width: 1px;
+    border-top-color: var(--seq-border);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--seq-border);
+}
+
+.sequencer .seq-tool {
+    height: 22px;
+    padding-left: 4px;
+    padding-right: 4px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.sequencer .seq-tool > .unity-image,
+.sequencer #RemoveAction > .unity-image,
+.sequencer .seq-row > .unity-image,
+.sequencer .seq-option > .unity-image {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.sequencer .seq-tool > .unity-label {
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+#Preview {
+    margin-top: 4px;
+    margin-bottom: 5px;
+}
+
+#Preview #PlayButton {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+#Preview .seq-playing {
+    background-color: var(--unity-colors-highlight-background);
+}
+
+#Preview #Time {
+    width: 48px;
+}
+
+#Preview #Speed {
+    width: 34px;
+}
+
+#Preview .seq-total {
+    -unity-text-align: middle-left;
+    font-size: 11px;
+    margin-right: 3px;
+    min-width: 40px;
+}
+
+#Ruler {
+    height: 16px;
+    margin-left: 4px;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+#Ruler > .seq-caption {
+    font-size: 10px;
+}
+
+#Scrub {
+    margin-top: 0;
+    margin-left: 2px;
+    margin-right: 2px;
+    height: 15px;
+}
+
+#SequenceBody.seq-wide {
+    flex-direction: row;
+}
+
+#SequenceBody.seq-wide > #Steps {
+    width: 48%;
+    flex-shrink: 0;
+    padding-right: 10px;
+}
+
+#SequenceBody.seq-wide > #StepDetails {
+    flex-grow: 1;
+    min-width: 0;
+    padding-left: 12px;
+    border-left-width: 1px;
+    border-left-color: var(--seq-border);
+}
+
+#Steps {
+    margin-top: 2px;
+}
+
+#Steps.seq-drop {
+    background-color: var(--unity-colors-highlight-background);
+}
+
+#AnimationSequencer.seq-compact #Preview .unity-toolbar > .seq-tool {
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
+#AnimationSequencer.seq-compact #Steps .unity-toolbar > .seq-tool > .unity-label {
+    display: none;
+}
+
+#AnimationSequencer.seq-compact .seq-track {
+    width: 24%;
+}
+
+#AnimationSequencer.seq-compact #StepDetails .unity-composite-field {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+}
+
+#AnimationSequencer.seq-compact #StepDetails .unity-composite-field__label {
+    height: 16px;
+}
+
+#AnimationSequencer.seq-compact #StepDetails .unity-composite-field__input {
+    height: 18px;
+}
+
+#AnimationSequencer.seq-compact #Preview #Time {
+    width: 39px;
+}
+
+#AnimationSequencer.seq-compact .seq-row > .seq-caption,
+#AnimationSequencer.seq-compact #Preview #Speed,
+#AnimationSequencer.seq-compact #Preview #SpeedUnit {
+    display: none;
+}
+
+#StepList {
+    min-height: 0;
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.sequencer .seq-empty {
+    -unity-text-align: middle-center;
+    white-space: normal;
+    min-height: 52px;
+    padding-left: 6px;
+    padding-right: 6px;
+    color: var(--unity-colors-label-text);
+    border-width: 1px;
+    border-top-width: 0;
+    border-color: var(--seq-border);
+}
+
+.sequencer .seq-row,
+.sequencer .seq-option {
+    flex-direction: row;
+    flex-grow: 1;
+    min-width: 0;
+    align-items: center;
+    padding-left: 4px;
+    padding-right: 5px;
+}
+
+.sequencer .seq-summary,
+.sequencer .seq-option > .unity-label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    -unity-text-align: middle-left;
+}
+
+.sequencer .seq-option > .seq-caption {
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+.sequencer .seq-summary {
+    min-width: 0;
+    justify-content: center;
+}
+
+.sequencer .seq-summary > .unity-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.sequencer .seq-description {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+.sequencer .seq-joined > .unity-image {
+    margin-left: 9px;
+}
+
+.sequencer .seq-track {
+    width: 30%;
+    height: 20px;
+    flex-shrink: 0;
+    overflow: hidden;
+    margin-left: 4px;
+    background-color: var(--seq-track);
+}
+
+.sequencer .seq-bar {
+    position: absolute;
+    cursor: move-arrow;
+    min-width: 3px;
+    top: 4px;
+    bottom: 4px;
+    background-color: var(--seq-bar);
+    border-radius: 1px;
+}
+
+.sequencer .seq-grip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 5px;
+    max-width: 45%;
+    cursor: resize-horizontal;
+}
+
+.sequencer .seq-bar:hover .seq-grip {
+    background-color: rgba(255, 255, 255, 0.55);
+}
+
+.sequencer .seq-joined .seq-bar {
+    background-color: var(--seq-joined);
+}
+
+.sequencer .seq-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background-color: rgb(242, 193, 93);
+}
+
+#StepDetails > .seq-title {
+    height: 26px;
+    margin-left: 2px;
+}
+
+#StepDetails > .unity-toolbar {
+    margin-top: 7px;
+    margin-bottom: 2px;
+}
+
+#StepDetails .seq-action {
+    margin-top: 1px;
+    margin-bottom: 3px;
+}
+
+#StepDetails .seq-action > .unity-foldout__toggle {
+    background-color: rgba(127, 127, 127, 0.12);
+}
+
+#RemoveAction {
+    padding: 0;
+    width: 22px;
+    margin: 1px;
+    border-width: 0;
+}
+
+.sequencer .seq-ease {
+    flex-direction: row;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.sequencer .seq-ease-button {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-grow: 1;
+    margin: 0;
+    min-width: 0;
+    padding: 1px 4px;
+    overflow: hidden;
+}
+
+.sequencer .seq-ease-button .unity-label {
+    flex-shrink: 1;
+    -unity-text-align: middle-left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sequencer .seq-ease-graph {
+    width: 36px;
+    height: 11px;
+    color: rgb(112, 187, 238);
+}
+
+.sequencer.seq-light .seq-ease-graph {
+    color: rgb(32, 88, 143);
+}
+
+.sequencer .seq-search {
+    width: auto;
+    margin: 5px 6px;
+    flex-shrink: 0;
+}

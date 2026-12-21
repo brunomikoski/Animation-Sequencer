@@ -1,17 +1,17 @@
-#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class FillImageDOTweenAction : DOTweenActionBase
+    public sealed class FillImageDOTweenAction : ComponentTweenAction<Image>
     {
-        public override Type TargetComponentType => typeof(Image);
         public override string DisplayName => "Fill Amount";
 
         [SerializeField, Range(0, 1)]
@@ -22,21 +22,11 @@ namespace BrunoMikoski.AnimationSequencer
             set => fillAmount = Mathf.Clamp01(value);
         }
 
-        private Image image;
+#if DOTWEEN || DOTWEEN_ENABLED
         private float previousFillAmount;
 
-        protected override Tweener GenerateTween_Internal(GameObject target, float duration)
+        protected override Tweener CreateTween(Image image, float duration)
         {
-            if (image == null)
-            {
-                image = target.GetComponent<Image>();
-                if (image == null)
-                {
-                    Debug.LogError($"{target} does not have {TargetComponentType} component");
-                    return null;
-                }
-            }
-
             previousFillAmount = image.fillAmount;
             TweenerCore<float, float, FloatOptions> tween = image.DOFillAmount(fillAmount, duration);
             return tween;
@@ -44,11 +34,11 @@ namespace BrunoMikoski.AnimationSequencer
 
         public override void ResetToInitialState()
         {
-            if (image == null)
+            if (PreviousTarget == null)
                 return;
 
-            image.fillAmount = previousFillAmount;
+            PreviousTarget.fillAmount = previousFillAmount;
         }
+#endif
     }
 }
-#endif

@@ -1,13 +1,11 @@
-﻿#if DOTWEEN_ENABLED
 using System;
-using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class SetTargetImagePropertiesStep : AnimationStepBase
+    public sealed class SetTargetImagePropertiesStep : SetTargetStep
     {
         [SerializeField]
         private Image targetGraphic;
@@ -24,52 +22,40 @@ namespace BrunoMikoski.AnimationSequencer
         private Sprite originalSprite;
 
         public override string DisplayName => "Set Target Image Properties";
-        public override void AddTweenToSequence(Sequence animationSequence)
+        public override UnityEngine.Object Target => targetGraphic;
+
+        public override void Capture()
         {
-            Sequence behaviourSequence = DOTween.Sequence();
-            behaviourSequence.SetDelay(Delay);
+            originalColor = targetGraphic.color;
+            originalSprite = targetGraphic.sprite;
+            originalMaterial = targetGraphic.material;
+            if (originalMaterial == targetGraphic.defaultMaterial)
+                originalMaterial = null;
+        }
 
-            behaviourSequence.AppendCallback(() =>
-            {
+        public override void Apply()
+        {
+            targetGraphic.color = targetColor;
+            if (targetSprite != null)
+                targetGraphic.sprite = targetSprite;
 
-                if (targetColor != targetGraphic.color)
-                {
-                    originalColor = targetGraphic.color;
-                    targetGraphic.color = targetColor;
-                }
-
-                if (targetSprite != null)
-                {
-                    originalSprite = targetGraphic.sprite; 
-                    targetGraphic.sprite = targetSprite;
-                }
-
-                if (targetMaterial != null)
-                {
-                    originalMaterial = targetGraphic.material;
-                    targetGraphic.material = targetMaterial;
-                }
-
-
-            });
-            
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(behaviourSequence);
-            else
-                animationSequence.Append(behaviourSequence);
+            if (targetMaterial != null)
+                targetGraphic.material = targetMaterial;
         }
 
         public override void ResetToInitialState()
         {
+            if (targetGraphic == null)
+                return;
+
             targetGraphic.color = originalColor;
-            
-            if(originalSprite != null)
+            if (targetSprite != null)
                 targetGraphic.sprite = originalSprite;
-            
-            if (originalMaterial != null)
-                targetGraphic.material = targetMaterial;
+
+            if (targetMaterial != null)
+                targetGraphic.material = originalMaterial;
         }
-        
+
         public override string GetDisplayNameForEditor(int index)
         {
             string display = "NULL";
@@ -80,4 +66,3 @@ namespace BrunoMikoski.AnimationSequencer
         } 
     }
 }
-#endif

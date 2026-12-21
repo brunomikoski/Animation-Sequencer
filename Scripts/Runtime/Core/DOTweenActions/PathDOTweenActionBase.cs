@@ -1,9 +1,10 @@
-#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Core.PathCore;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -30,6 +31,7 @@ namespace BrunoMikoski.AnimationSequencer
         }
 
         [SerializeField]
+        [Min(1)]
         private int resolution = 10;
         public int Resolution
         {
@@ -53,6 +55,9 @@ namespace BrunoMikoski.AnimationSequencer
             set => pathType = value;
         }
 
+        protected abstract Vector3[] GetPathPositions();
+
+#if DOTWEEN || DOTWEEN_ENABLED
         private Transform previousTarget;
         private Vector3 previousPosition;
 
@@ -75,8 +80,6 @@ namespace BrunoMikoski.AnimationSequencer
             return tween;
         }
 
-
-        protected abstract Vector3[] GetPathPositions();
         public override void ResetToInitialState()
         {
             if (previousTarget == null)
@@ -92,6 +95,6 @@ namespace BrunoMikoski.AnimationSequencer
             }
         }
         
+#endif
     }
 }
-#endif

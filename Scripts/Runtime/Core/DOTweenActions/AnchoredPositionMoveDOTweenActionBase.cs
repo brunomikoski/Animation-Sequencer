@@ -1,8 +1,9 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -20,21 +21,15 @@ namespace BrunoMikoski.AnimationSequencer
             set => axisConstraint = value;
         }
 
+        protected abstract Vector2 GetPosition();
+
+#if DOTWEEN || DOTWEEN_ENABLED
         private RectTransform rectTransform;
         private Vector2 previousAnchorPosition;
 
         protected override Tweener GenerateTween_Internal(GameObject target, float duration)
         {
-            if (rectTransform == null)
-            {
-                rectTransform = target.transform as RectTransform;
-
-                if (rectTransform == null)
-                {
-                    Debug.LogError($"{target} does not have {TargetComponentType} component");
-                    return null;
-                }
-            }
+            rectTransform = (RectTransform)target.transform;
 
             previousAnchorPosition = rectTransform.anchoredPosition;
             TweenerCore<Vector2, Vector2, VectorOptions> anchorPosTween = rectTransform.DOAnchorPos(GetPosition(), duration);
@@ -44,8 +39,6 @@ namespace BrunoMikoski.AnimationSequencer
             return anchorPosTween;
         }
 
-        protected abstract Vector2 GetPosition();
-
         public override void ResetToInitialState()
         {
             if (rectTransform == null)
@@ -53,6 +46,6 @@ namespace BrunoMikoski.AnimationSequencer
 
             rectTransform.anchoredPosition = previousAnchorPosition;
         }
+#endif
     }
 }
-#endif

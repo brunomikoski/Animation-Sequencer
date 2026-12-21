@@ -1,5 +1,6 @@
-﻿#if DOTWEEN_ENABLED
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 
 namespace BrunoMikoski.AnimationSequencer
 {
@@ -42,4 +43,3 @@ namespace BrunoMikoski.AnimationSequencer
         public static CustomEase InOutFlash => new CustomEase(Ease.InOutFlash);
     }
 }
-#endif

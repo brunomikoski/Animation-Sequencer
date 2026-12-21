@@ -1,10 +1,10 @@
-#if DOTWEEN_ENABLED
 #if TMP_ENABLED
-
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using TMPro;
 using UnityEngine;
 
@@ -12,9 +12,8 @@ namespace BrunoMikoski.AnimationSequencer
 {
 
     [Serializable]
-    public sealed class TMP_TextDOTweenAction : DOTweenActionBase
+    public sealed class TMP_TextDOTweenAction : ComponentTweenAction<TMP_Text>
     {
-        public override Type TargetComponentType => typeof(TMP_Text);
         public override string DisplayName => "TMP Text";
 
         [SerializeField]
@@ -41,40 +40,25 @@ namespace BrunoMikoski.AnimationSequencer
             set => scrambleMode = value;
         }
         
-        private TMP_Text tmpTextComponent;
+#if DOTWEEN || DOTWEEN_ENABLED
         
         private string previousText;
-        private TMP_Text previousTarget;
 
-        protected override Tweener GenerateTween_Internal(GameObject target, float duration)
+        protected override Tweener CreateTween(TMP_Text tmpTextComponent, float duration)
         {
-            if (tmpTextComponent == null)
-            {
-                tmpTextComponent = target.GetComponent<TMP_Text>();
-                if (tmpTextComponent == null)
-                {
-                    Debug.LogError($"{target} does not have {TargetComponentType} component");
-                    return null;
-                }
-            }
-
             previousText = tmpTextComponent.text;
-            previousTarget = tmpTextComponent;
             TweenerCore<string, string, StringOptions> tween = tmpTextComponent.DOText(text, duration, richText, scrambleMode);
             return tween;
         }
 
         public override void ResetToInitialState()
         {
-            if (previousTarget == null)
+            if (PreviousTarget == null)
                 return;
             
-            if (string.IsNullOrEmpty(previousText))
-                return;
-
-            previousTarget.text = previousText;
+            PreviousTarget.text = previousText;
         }
+#endif
     }
 }
-#endif
 #endif

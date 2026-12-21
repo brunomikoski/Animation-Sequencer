@@ -1,8 +1,9 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -28,6 +29,9 @@ namespace BrunoMikoski.AnimationSequencer
             set => axisConstraint = value;
         }
 
+        protected abstract Vector3 GetPosition();
+
+#if DOTWEEN || DOTWEEN_ENABLED
         private Vector3 previousPosition;
         private GameObject previousTarget;
 
@@ -53,8 +57,6 @@ namespace BrunoMikoski.AnimationSequencer
             return moveTween;
         }
 
-        protected abstract Vector3 GetPosition();
-
         public override void ResetToInitialState()
         {
             if (previousTarget == null)
@@ -65,6 +67,6 @@ namespace BrunoMikoski.AnimationSequencer
             else
                 previousTarget.transform.position = previousPosition;
         }
+#endif
     }
 }
-#endif

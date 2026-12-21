@@ -1,5 +1,6 @@
-﻿#if DOTWEEN_ENABLED
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -64,4 +65,3 @@ namespace BrunoMikoski.AnimationSequencer
         public int Loops => loops;
     }
 }
-#endif

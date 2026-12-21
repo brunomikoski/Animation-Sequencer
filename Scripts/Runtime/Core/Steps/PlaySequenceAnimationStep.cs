@@ -1,6 +1,7 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -18,19 +19,36 @@ namespace BrunoMikoski.AnimationSequencer
             set => sequencer = value;
         }
 
+        public override float GetDuration()
+        {
+            if (sequencer == null)
+                return Delay;
+
+            return (Delay + sequencer.GetCycleDuration()) * Mathf.Max(1, sequencer.EffectiveLoops);
+        }
+
+        public override bool TryGetIssue(out string issue)
+        {
+            if (sequencer == null)
+            {
+                issue = "Assign a sequence to play.";
+                return true;
+            }
+
+            return sequencer.TryGetIssue(out issue);
+        }
+
+#if DOTWEEN || DOTWEEN_ENABLED
         public override void AddTweenToSequence(Sequence animationSequence)
         {
-            Sequence sequence = sequencer.GenerateSequence();
-            sequence.SetDelay(Delay);
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(sequence);
-            else
-                animationSequence.Append(sequence);
+            AppendOrJoin(animationSequence, sequencer.GenerateSequence());
         }
+#endif
 
         public override void ResetToInitialState()
         {
-            sequencer.ResetToInitialState();
+            if (sequencer != null)
+                sequencer.ResetToInitialState();
         }
 
         public override string GetDisplayNameForEditor(int index)
@@ -47,4 +65,3 @@ namespace BrunoMikoski.AnimationSequencer
         }
     }
 }
-#endif

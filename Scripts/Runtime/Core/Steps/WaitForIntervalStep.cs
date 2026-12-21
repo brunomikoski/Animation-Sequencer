@@ -1,6 +1,7 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -11,6 +12,7 @@ namespace BrunoMikoski.AnimationSequencer
         public override string DisplayName => "Wait for Interval";
 
         [SerializeField]
+        [Min(0)]
         private float interval;
         public float Interval
         {
@@ -18,17 +20,14 @@ namespace BrunoMikoski.AnimationSequencer
             set => interval = value;
         }
 
+        public override float GetDuration() => Delay + interval;
+
+#if DOTWEEN || DOTWEEN_ENABLED
         public override void AddTweenToSequence(Sequence animationSequence)
         {
-            Sequence sequence = DOTween.Sequence();
-            sequence.SetDelay(Delay);
-
-            sequence.AppendInterval(interval);
-            
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(sequence);
-            else
-                animationSequence.Append(sequence);        }
+            AppendOrJoin(animationSequence, DOTween.Sequence().AppendInterval(interval));
+        }
+#endif
 
         public override void ResetToInitialState()
         {
@@ -40,4 +39,3 @@ namespace BrunoMikoski.AnimationSequencer
         }
     }
 }
-#endif

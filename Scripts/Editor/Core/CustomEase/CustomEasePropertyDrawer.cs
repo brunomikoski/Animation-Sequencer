@@ -1,82 +1,125 @@
-﻿#if DOTWEEN_ENABLED
-using DG.Tweening;
+using System.Collections.Generic;
 using UnityEditor;
-using UnityEditor.IMGUI.Controls;
+using UnityEditor.UIElements;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [CustomPropertyDrawer(typeof(CustomEase))]
-    public class CustomEasePropertyDrawer : PropertyDrawer
+    public sealed class CustomEasePropertyDrawer : PropertyDrawer
     {
-        private static CustomEaseAdvancedDropdown easeDropdown = new CustomEaseAdvancedDropdown(new AdvancedDropdownState());
-
-        public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
+        private sealed class EaseField : BaseField<string>
         {
-            SerializedProperty easeProperty = property.FindPropertyRelative("ease");
-
-            if (easeProperty.enumValueIndex == (int)Ease.INTERNAL_Custom)
+            internal EaseField(string label, VisualElement input) : base(label, input)
             {
-                return EditorGUIUtility.singleLineHeight * 2
-                    + EditorGUIUtility.standardVerticalSpacing;
+                AddToClassList(alignedFieldUssClassName);
             }
-
-            return base.GetPropertyHeight(property, label);
         }
 
-        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
+        public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            SerializedProperty easeProperty = property.FindPropertyRelative("ease");
-
-            string displayName = "Custom";
-            if (easeProperty.enumValueIndex != (int)Ease.INTERNAL_Custom)
+            SerializedProperty mode = property.FindPropertyRelative("ease");
+            SerializedProperty curve = property.FindPropertyRelative("curve");
+            string[] modes = mode.enumNames;
+            VisualElement root = new VisualElement();
+            SequencerUI.ApplyStyle(root);
+            VisualElement input = new VisualElement();
+            input.AddToClassList("seq-ease");
+            Button button = new Button { tooltip = "Search easing functions", name = "ChooseEase" };
+            button.AddToClassList("seq-ease-button");
+            Label caption = new Label { pickingMode = PickingMode.Ignore };
+            VisualElement graph = new VisualElement { pickingMode = PickingMode.Ignore };
+            graph.AddToClassList("seq-ease-graph");
+            button.Add(caption);
+            button.Add(graph);
+            input.Add(button);
+            input.Add(new Button(() => Application.OpenURL("https://easings.net/"))
             {
-                displayName = ((Ease) easeProperty.enumValueIndex).ToString();
+                text = "?",
+                tooltip = "Open easing reference"
+            });
+            root.Add(new EaseField(property.displayName, input));
+            PropertyField curveField = SequencerUI.Field(curve);
+            root.Add(curveField);
+
+            void SetMode(int index)
+            {
+                if (button.panel == null)
+                    return;
+
+                mode.enumValueIndex = index;
+                if (modes[index] == "INTERNAL_Custom" && curve.animationCurveValue.length == 0)
+                    curve.animationCurveValue = AnimationCurve.EaseInOut(0, 0, 1, 1);
+
+                mode.serializedObject.ApplyModifiedProperties();
             }
 
-            position.height = EditorGUIUtility.singleLineHeight;
-
-            EditorGUI.BeginChangeCheck();
-
-            Rect popupRect = position;
-            Rect buttonRect = position;
-
-            buttonRect.width = 20;
-            popupRect.width -= buttonRect.width;
-            buttonRect.x += popupRect.width;
-            buttonRect.height -= 1;
-
-            Rect displayRect = EditorGUI.PrefixLabel(popupRect, new GUIContent("Ease"));
-            GUIStyle leftAlignedButton = EditorStyles.miniButton;
-            leftAlignedButton.alignment = TextAnchor.MiddleLeft;
-            if (GUI.Button(displayRect, displayName, leftAlignedButton))
+            void UpdateMode(SerializedProperty selected)
             {
-                easeDropdown.Show(displayRect, item =>
+                int index = selected.enumValueIndex;
+                if ((uint)index >= (uint)modes.Length)
+                    return;
+
+                caption.text = modes[index];
+                curveField.style.display = DisplayStyle.None;
+                if (modes[index] == "INTERNAL_Custom")
                 {
-                    easeProperty.enumValueIndex = item.EaseEnumIndex;
-                    property.serializedObject.ApplyModifiedProperties();
-                });
+                    caption.text = "Custom";
+                    curveField.style.display = DisplayStyle.Flex;
+                }
+
+                graph.MarkDirtyRepaint();
             }
 
-            if (GUI.Button(buttonRect, "?", EditorStyles.miniButton))
+            button.clicked += () =>
             {
-                Application.OpenURL("https://easings.net/");
-            }
+                List<SequencePicker.Choice> options = new List<SequencePicker.Choice>();
+                for (int i = 0; i < modes.Length; i++)
+                {
+                    int index = i;
+                    string name = modes[i];
+                    if (name == "INTERNAL_Zero")
+                        continue;
 
-            EditorGUI.indentLevel++;
+                    if (name == "INTERNAL_Custom")
+                        name = "Custom";
 
-            if (easeProperty.enumValueIndex == (int)Ease.INTERNAL_Custom)
+                    options.Add(new SequencePicker.Choice(name, () => SetMode(index)));
+                }
+
+                SequencePicker.Show(button, "Ease", options);
+            };
+
+            graph.generateVisualContent += context =>
             {
-                SerializedProperty curveProperty = property.FindPropertyRelative("curve");
-                position.y += EditorGUIUtility.singleLineHeight
-                    + EditorGUIUtility.standardVerticalSpacing;
-                EditorGUI.PropertyField(position, curveProperty);
+                if (AnimationSequencerController.Backend == null)
+                    return;
+
+                if (property.boxedValue is CustomEase ease)
+                    DrawGraph(context, graph, ease);
+            };
+            root.TrackPropertyValue(mode, UpdateMode);
+            graph.TrackPropertyValue(curve, _ => graph.MarkDirtyRepaint());
+            UpdateMode(mode);
+            return root;
+        }
+
+        private static void DrawGraph(MeshGenerationContext context, VisualElement graph, CustomEase ease)
+        {
+            Painter2D painter = context.painter2D;
+            painter.strokeColor = graph.resolvedStyle.color;
+            painter.lineWidth = 1.2f;
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(0, graph.contentRect.height));
+            for (int i = 1; i <= 36; i++)
+            {
+                float progress = i / 36f;
+                painter.LineTo(new Vector2(progress * graph.contentRect.width,
+                    (1 - ease.Evaluate(progress)) * graph.contentRect.height));
             }
 
-            EditorGUI.indentLevel--;
-            if (EditorGUI.EndChangeCheck())
-                property.serializedObject.ApplyModifiedProperties();
+            painter.Stroke();
         }
     }
 }
-#endif

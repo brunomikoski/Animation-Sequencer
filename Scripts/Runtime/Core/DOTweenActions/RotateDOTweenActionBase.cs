@@ -1,8 +1,9 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
@@ -30,7 +31,9 @@ namespace BrunoMikoski.AnimationSequencer
             set => rotationMode = value;
         }
 
+        protected abstract Vector3 GetRotation();
 
+#if DOTWEEN || DOTWEEN_ENABLED
         private Transform previousTarget;
         private Quaternion previousRotation;
 
@@ -53,7 +56,6 @@ namespace BrunoMikoski.AnimationSequencer
         }
 
         
-        protected abstract Vector3 GetRotation();
 
         public override void ResetToInitialState()
         {
@@ -65,6 +67,6 @@ namespace BrunoMikoski.AnimationSequencer
             else
                 previousTarget.localRotation = previousRotation;
         }
+#endif
     }
 }
-#endif

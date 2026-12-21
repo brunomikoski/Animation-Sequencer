@@ -1,4 +1,3 @@
-﻿#if DOTWEEN_ENABLED
 using System;
 using UnityEngine;
 
@@ -27,6 +26,17 @@ namespace BrunoMikoski.AnimationSequencer
 
         public override string DisplayName => "Move To Transform Position";
 
+        public override bool TryGetIssue(out string issue)
+        {
+            if (target == null)
+            {
+                issue = "Assign a destination transform.";
+                return true;
+            }
+
+            return base.TryGetIssue(out issue);
+        }
+
         protected override Vector3 GetPosition()
         {
             if (useLocalPosition)
@@ -35,4 +45,3 @@ namespace BrunoMikoski.AnimationSequencer
         }
     }
 }
-#endif

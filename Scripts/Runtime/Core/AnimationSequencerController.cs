@@ -1,12 +1,12 @@
-﻿#if DOTWEEN_ENABLED
 using System;
 using System.Collections;
 using System.Collections.Generic;
 #if UNITASK_ENABLED
-using System.Threading;
 using Cysharp.Threading.Tasks;
 #endif
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
+#endif
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -14,7 +14,7 @@ namespace BrunoMikoski.AnimationSequencer
 {
     [DisallowMultipleComponent]
     [AddComponentMenu("UI/Animation Sequencer Controller", 200)]
-    public class AnimationSequencerController : MonoBehaviour
+    public partial class AnimationSequencerController : MonoBehaviour
     {
         public enum PlayType
         {
@@ -35,23 +35,41 @@ namespace BrunoMikoski.AnimationSequencer
 
         [SerializeField] 
         private UpdateType updateType = UpdateType.Normal;
+        public UpdateType UpdateMode => updateType;
         [SerializeField] 
         private bool timeScaleIndependent = false;
+        public bool TimeScaleIndependent => timeScaleIndependent;
         [SerializeField] 
         private AutoplayType autoplayMode = AutoplayType.Awake;
         [SerializeField] 
         protected bool startPaused;
         [SerializeField] 
+        [Min(0)]
         private float playbackSpeed = 1f;
         public float PlaybackSpeed => playbackSpeed;
         [SerializeField] 
         protected PlayType playType = PlayType.Forward;
+        public PlayType Direction => playType;
         [SerializeField] 
+        [Min(-1)]
         private int loops = 0;
+        public int Loops => loops;
+        public int EffectiveLoops
+        {
+            get
+            {
+                if (loops == -1 && !Application.isPlaying)
+                    return 10;
+
+                return loops;
+            }
+        }
         [SerializeField] 
         private LoopType loopType = LoopType.Restart;
+        public LoopType LoopMode => loopType;
         [SerializeField] 
         private bool autoKill = true;
+        public bool AutoKill => autoKill;
 
         [SerializeField] 
         private UnityEvent onStartEvent = new UnityEvent();
@@ -75,15 +93,28 @@ namespace BrunoMikoski.AnimationSequencer
         private UnityEvent onProgressEvent = new UnityEvent();
         public UnityEvent OnProgressEvent => onProgressEvent;
 
-        private Sequence playingSequence;
-        public Sequence PlayingSequence => playingSequence;
-        private PlayType playTypeInternal = PlayType.Forward;
-#if UNITY_EDITOR
-        private bool requiresReset = false;
+#if DOTWEEN || DOTWEEN_ENABLED
+        public static ISequenceBackend Backend { get; set; } = new DOTweenBackend();
+#else
+        public static ISequenceBackend Backend { get; set; }
 #endif
+        public ISequencePlayback Playback { get; private set; }
+        public bool HasPlayback => Playback != null && Playback.IsActive;
+        public bool IsPlaying => HasPlayback && Playback.IsPlaying;
+        public bool IsPaused => HasPlayback && !Playback.IsPlaying;
 
-        public bool IsPlaying => playingSequence != null && playingSequence.IsActive() && playingSequence.IsPlaying();
-        public bool IsPaused => playingSequence != null && playingSequence.IsActive() && !playingSequence.IsPlaying();
+        private PlayType playTypeInternal;
+        private Action completion;
+        private bool measuring;
+        private bool validating;
+        private bool resetting;
+#if UNITY_EDITOR
+        private bool requiresReset;
+        public static bool PreviewEvents { get; set; }
+        public static bool InvokeEvents => Application.isPlaying || PreviewEvents;
+#else
+        public static bool InvokeEvents => true;
+#endif
 
         [SerializeField, Range(0, 1)] 
         private float progress = -1;
@@ -107,9 +138,12 @@ namespace BrunoMikoski.AnimationSequencer
 
         private void Autoplay()
         {
+            if (animationSteps.Length == 0)
+                return;
+
             Play();
             if (startPaused)
-                playingSequence.Pause();
+                Pause();
         }
 
         protected virtual void OnDisable()
@@ -117,13 +151,7 @@ namespace BrunoMikoski.AnimationSequencer
             if (autoplayMode != AutoplayType.OnEnable)
                 return;
 
-            if (playingSequence == null)
-                return;
-
-            ClearPlayingSequence();
-            // Reset the object to its initial state so that if it is re-enabled the start values are correct for
-            // regenerating the Sequence.
-            ResetToInitialState();
+            StopAndRestore();
         }
 
         protected virtual void OnDestroy()
@@ -138,234 +166,293 @@ namespace BrunoMikoski.AnimationSequencer
 
         public virtual void Play(Action onCompleteCallback)
         {
-            playTypeInternal = playType;
-
             ClearPlayingSequence();
-
-            if (onCompleteCallback != null)
-                onFinishedEvent.AddListener(onCompleteCallback.Invoke);
-
-            playingSequence = GenerateSequence();
-
-            switch (playTypeInternal)
-            {
-                case PlayType.Backward:
-                    playingSequence.PlayBackwards();
-                    break;
-
-                case PlayType.Forward:
-                    playingSequence.PlayForward();
-                    break;
-
-                default:
-                    playingSequence.Play();
-                    break;
-            }
+            StartPlayback(playType, true, onCompleteCallback);
         }
 
         public virtual void PlayForward(bool resetFirst = true, Action onCompleteCallback = null)
         {
-            if (playingSequence == null)
-                Play();
-
-            playTypeInternal = PlayType.Forward;
-
-            if (onCompleteCallback != null)
-                onFinishedEvent.AddListener(onCompleteCallback.Invoke);
-
-            if (resetFirst)
-                SetProgress(0);
-
-            playingSequence.PlayForward();
+            StartPlayback(PlayType.Forward, resetFirst, onCompleteCallback);
         }
 
         public virtual void PlayBackwards(bool completeFirst = true, Action onCompleteCallback = null)
         {
-            if (playingSequence == null)
-                Play();
+            StartPlayback(PlayType.Backward, completeFirst, onCompleteCallback);
+        }
 
-            playTypeInternal = PlayType.Backward;
+        private void StartPlayback(PlayType direction, bool restart, Action onCompleteCallback)
+        {
+            playTypeInternal = direction;
+            bool backwards = direction == PlayType.Backward;
+            if (!HasPlayback)
+            {
+                if (Backend == null)
+                {
+                    Debug.LogWarning("AnimationSequencerController->Play: Set up DOTween or register a playback backend.", this);
+                    return;
+                }
 
-            if (onCompleteCallback != null)
-                onFinishedEvent.AddListener(onCompleteCallback.Invoke);
+                if (TryGetIssue(out string issue))
+                {
+                    Debug.LogWarning($"AnimationSequencerController->Play: {issue}", this);
+                    return;
+                }
 
-            if (completeFirst)
-                SetProgress(1);
+                Playback = Backend.Create(this);
+                restart = backwards;
+            }
 
-            playingSequence.PlayBackwards();
+            if (restart)
+            {
+                float start = 0;
+                if (backwards)
+                    start = SeekableDuration();
+                Playback.Seek(start, false, false);
+            }
+
+            completion = onCompleteCallback;
+            if (HasPlayback)
+                Playback.Play(backwards);
+        }
+
+        private float SeekableDuration()
+        {
+            if (float.IsInfinity(Playback.Duration))
+                return GetCycleDuration();
+
+            return Playback.Duration;
+        }
+
+        public void NotifyStart()
+        {
+            if (playTypeInternal == PlayType.Forward)
+                onStartEvent.Invoke();
+            else
+                onFinishedEvent.Invoke();
+        }
+
+        public void NotifyEnd()
+        {
+            if (playTypeInternal == PlayType.Forward)
+                onFinishedEvent.Invoke();
+            else
+                onStartEvent.Invoke();
+        }
+
+        public void NotifyCompletion(PlayType direction)
+        {
+            if (direction != playTypeInternal)
+                return;
+
+            Action callback = completion;
+            completion = null;
+            callback?.Invoke();
         }
 
         public virtual void SetTime(float seconds, bool andPlay = true)
         {
-            if (playingSequence == null)
+            if (!HasPlayback)
                 Play();
 
-            playingSequence.Goto(seconds, andPlay);
+            if (HasPlayback)
+                Playback.Seek(Mathf.Max(0, seconds), andPlay, false);
         }
 
         public virtual void SetProgress(float targetProgress, bool andPlay = true)
         {
-            if (playingSequence == null)
+            if (!HasPlayback)
                 Play();
-            
-            targetProgress = Mathf.Clamp01(targetProgress);
-            
-            float duration = playingSequence.Duration();
-            float finalTime = targetProgress * duration;
-            SetTime(finalTime, andPlay);
+
+            if (HasPlayback)
+                SetTime(Mathf.Clamp01(targetProgress) * SeekableDuration(), andPlay);
         }
 
         public virtual void TogglePause()
         {
-            if (playingSequence == null)
-                return;
-
-            playingSequence.TogglePause();
+            if (IsPlaying)
+                Pause();
+            else
+                Resume();
         }
 
         public virtual void Pause()
         {
-            if (!IsPlaying)
-                return;
-
-            playingSequence.Pause();
+            if (IsPlaying)
+                Playback.Pause();
         }
 
         public virtual void Resume()
         {
-            if (playingSequence == null)
-                return;
-
-            playingSequence.Play();
+            if (IsPaused)
+                Playback.Play(Playback.IsBackwards);
         }
-
 
         public virtual void Complete(bool withCallbacks = true)
         {
-            if (playingSequence == null)
+            if (!HasPlayback)
                 return;
-            
-            // Prepare for Complete().
-            for (int i = 0; i < animationSteps.Length; i++)
+
+            SetSkipping(true, withCallbacks);
+            try
             {
-                AnimationStepBase animationStepBase = animationSteps[i];
-                animationStepBase.IsSkippingToEnd = true;
-                if (animationStepBase is InvokeCallbackAnimationStep invokeCallbackStep)
-                {
-                    invokeCallbackStep.AllowCallbacks = withCallbacks;
-                }
+                Playback.Complete();
             }
-
-            // Always fire callbacks so the Set steps are always fired.
-            playingSequence.Complete(withCallbacks: true);
-
-            // Reset.
-            for (int i = 0; i < animationSteps.Length; i++)
+            finally
             {
-                AnimationStepBase animationStepBase = animationSteps[i];
-                animationStepBase.IsSkippingToEnd = false;
-                if (animationStepBase is InvokeCallbackAnimationStep invokeCallbackStep)
-                {
-                    invokeCallbackStep.AllowCallbacks = true;
-                }
+                SetSkipping(false, true);
+            }
+        }
+
+        private void SetSkipping(bool skipping, bool withCallbacks)
+        {
+            foreach (AnimationStepBase step in animationSteps)
+            {
+                if (step == null)
+                    continue;
+
+                step.IsSkippingToEnd = skipping;
+                if (step is InvokeCallbackAnimationStep callback)
+                    callback.AllowCallbacks = withCallbacks;
+                else if (step is PlaySequenceAnimationStep nested && nested.Sequencer != null)
+                    nested.Sequencer.SetSkipping(skipping, withCallbacks);
             }
         }
 
         public virtual void Rewind(bool includeDelay = true)
         {
-            if (playingSequence == null)
-                return;
-
-            playingSequence.Rewind(includeDelay);
+            if (HasPlayback)
+                Playback.Rewind(includeDelay);
         }
 
         public virtual void Kill(bool complete = false)
         {
-            if (!IsPlaying)
-                return;
-
-            playingSequence.Kill(complete);
+            if (HasPlayback)
+                Playback.Kill(complete);
         }
 
         public virtual IEnumerator PlayEnumerator()
         {
             Play();
-            yield return playingSequence.WaitForCompletion();
+            ISequencePlayback current = Playback;
+            if (current == null)
+                yield break;
+
+            while (current.IsActive)
+            {
+                if (!current.IsPlaying)
+                {
+                    if (current.IsBackwards && current.Position <= 0)
+                        yield break;
+
+                    if (!current.IsBackwards && current.Position >= current.Duration)
+                        yield break;
+                }
+
+                yield return null;
+            }
         }
 
-        public virtual Sequence GenerateSequence()
+        public bool TryGetIssue(out string issue)
         {
-            Sequence sequence = DOTween.Sequence();
-
-            // Various edge cases exists with OnStart() and OnComplete(), some of which can be solved with OnRewind(),
-            // but it still leaves callbacks unfired when reversing direction after natural completion of the animation.
-            // Rather than using the in-built callbacks, we simply bookend the Sequence with AppendCallback to ensure
-            // a Start and Finish callback is always fired.
-            sequence.AppendCallback(() =>
+            if (validating)
             {
-                if (playTypeInternal == PlayType.Forward)
-                {
-                    onStartEvent.Invoke();
-                }
-                else
-                {
-                    onFinishedEvent.Invoke();
-                }
-            });
-
-            for (int i = 0; i < animationSteps.Length; i++)
-            {
-                AnimationStepBase animationStepBase = animationSteps[i];
-                animationStepBase.AddTweenToSequence(sequence);
+                issue = $"Circular sequence reference to {name}.";
+                return true;
             }
 
-            sequence.SetTarget(this);
-            sequence.SetAutoKill(autoKill);
-            sequence.SetUpdate(updateType, timeScaleIndependent);
-            sequence.OnUpdate(() => { onProgressEvent.Invoke(); });
-            // See comment above regarding bookending via AppendCallback.
-            sequence.AppendCallback(() =>
+            validating = true;
+            try
             {
-                if (playTypeInternal == PlayType.Forward)
+                for (int i = 0; i < animationSteps.Length; i++)
                 {
-                    onFinishedEvent.Invoke();
-                }
-                else
-                {
-                    onStartEvent.Invoke();
-                }
-            });
+                    AnimationStepBase step = animationSteps[i];
+                    if (step == null)
+                    {
+                        issue = $"Step {i + 1} is missing. Restore its script or remove it.";
+                        return true;
+                    }
 
-            int targetLoops = loops;
-
-            if (!Application.isPlaying)
-            {
-                if (loops == -1)
-                {
-                    targetLoops = 10;
-                    Debug.LogWarning("Infinity sequences on editor can cause issues, using 10 loops while on editor.");
+                    if (step.TryGetIssue(out string reason))
+                    {
+                        issue = $"Step {i + 1} · {reason}";
+                        return true;
+                    }
                 }
             }
+            finally
+            {
+                validating = false;
+            }
 
-            sequence.SetLoops(targetLoops, loopType);
-            sequence.timeScale = playbackSpeed;
-            return sequence;
+            issue = string.Empty;
+            return false;
+        }
+
+        public float GetCycleDuration(List<(float start, float end)> timings = null)
+        {
+            if (measuring)
+                return 0;
+
+            measuring = true;
+            try
+            {
+                timings?.Clear();
+                float start = 0;
+                float duration = 0;
+                foreach (AnimationStepBase step in animationSteps)
+                {
+                    if (step == null)
+                    {
+                        timings?.Add((duration, duration));
+                        continue;
+                    }
+
+                    if (step.FlowType == FlowType.Append)
+                        start = duration;
+
+                    float end = start + step.GetDuration();
+                    timings?.Add((start + step.Delay, end));
+                    duration = Mathf.Max(duration, end);
+                }
+
+                return duration;
+            }
+            finally
+            {
+                measuring = false;
+            }
         }
 
         public virtual void ResetToInitialState()
         {
-            progress = -1.0f;
-            for (int i = animationSteps.Length - 1; i >= 0; i--)
+            if (resetting)
+                return;
+
+            resetting = true;
+            try
             {
-                animationSteps[i].ResetToInitialState();
+                progress = -1.0f;
+                for (int i = animationSteps.Length - 1; i >= 0; i--)
+                    animationSteps[i]?.ResetToInitialState();
+            }
+            finally
+            {
+                resetting = false;
             }
         }
 
         public void ClearPlayingSequence()
         {
-            DOTween.Kill(this);
-            DOTween.Kill(playingSequence);
-            playingSequence = null;
+            Kill();
+            Playback = null;
+            completion = null;
+        }
+
+        public void StopAndRestore()
+        {
+            ISequencePlayback current = Playback;
+            ClearPlayingSequence();
+            current?.Restore();
         }
 
         public void SetAutoplayMode(AutoplayType autoplayType)
@@ -375,6 +462,10 @@ namespace BrunoMikoski.AnimationSequencer
 
         public void SetPlayOnAwake(bool targetPlayOnAwake)
         {
+            if (targetPlayOnAwake)
+                autoplayMode = AutoplayType.Awake;
+            else
+                autoplayMode = AutoplayType.Nothing;
         }
 
         public void SetPauseOnAwake(bool targetPauseOnAwake)
@@ -407,9 +498,12 @@ namespace BrunoMikoski.AnimationSequencer
             loops = targetLoops;
         }
 
-        private void Update()
+        private void OnDidApplyAnimationProperties()
         {
-            if (progress == -1.0f)
+            if (!Application.isPlaying)
+                return;
+
+            if (progress < 0)
                 return;
 
             SetProgress(progress);
@@ -436,7 +530,7 @@ namespace BrunoMikoski.AnimationSequencer
 #endif
         public bool TryGetStepAtIndex<T>(int index, out T result) where T : AnimationStepBase
         {
-            if (index < 0 || index > animationSteps.Length - 1)
+            if ((uint)index >= (uint)animationSteps.Length)
             {
                 result = null;
                 return false;
@@ -494,4 +588,3 @@ namespace BrunoMikoski.AnimationSequencer
 #endif
     }
 }
-#endif

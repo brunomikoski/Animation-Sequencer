@@ -1,4 +1,3 @@
-﻿#if DOTWEEN_ENABLED
 using System;
 using UnityEngine;
 
@@ -16,6 +15,7 @@ namespace BrunoMikoski.AnimationSequencer
         }
 
         [SerializeField]
+        [Min(0)]
         protected float duration = 1;
         public float Duration
         {
@@ -23,10 +23,11 @@ namespace BrunoMikoski.AnimationSequencer
             set => duration = value;
         }
 
+        public override float GetDuration() => Delay + duration;
+
         public void SetTarget(GameObject newTarget)
         {
             target = newTarget;
         }
     }
 }
-#endif

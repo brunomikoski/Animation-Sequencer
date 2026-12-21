@@ -1,16 +1,15 @@
-﻿#if DOTWEEN_ENABLED
 using System;
-using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Serialization;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class SetTargetTransformPropertiesStep : AnimationStepBase
+    public sealed class SetTargetTransformPropertiesStep : SetTargetStep
     {
         public override string DisplayName => "Set Target Transform Properties";
-        [FormerlySerializedAs("targetGameObject")] [SerializeField]
+        [FormerlySerializedAs("targetGameObject")]
+        [SerializeField]
         private Transform targetTransform;
         
         [SerializeField]
@@ -23,57 +22,37 @@ namespace BrunoMikoski.AnimationSequencer
         private Vector3 scale = Vector3.one;
 
         private Vector3 originalPosition;
-        private Vector3 originalEulerAngles;
+        private Quaternion originalRotation;
         private Vector3 originalScale;
         
-        public override void AddTweenToSequence(Sequence animationSequence)
+        public override UnityEngine.Object Target => targetTransform;
+
+        public override void Capture()
         {
-            Sequence behaviourSequence = DOTween.Sequence();
-            behaviourSequence.SetDelay(Delay);
+            originalPosition = targetTransform.localPosition;
+            originalRotation = targetTransform.localRotation;
+            originalScale = targetTransform.localScale;
+        }
 
-            behaviourSequence.AppendCallback(() =>
-            {
-                if (useLocal)
-                {
-                    originalPosition = targetTransform.localPosition;
-                    originalEulerAngles = targetTransform.localEulerAngles;
-                    
-                    targetTransform.localPosition = position;
-                    targetTransform.localEulerAngles = eulerAngles;
-                }
-                else
-                {
-                    originalPosition = targetTransform.position;
-                    originalEulerAngles = targetTransform.eulerAngles;
-                    
-                    targetTransform.position = position;
-                    targetTransform.eulerAngles = eulerAngles;
-                }
-
-                originalScale = targetTransform.localScale; 
-                targetTransform.localScale = scale;
-            });
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(behaviourSequence);
+        public override void Apply()
+        {
+            if (useLocal)
+                targetTransform.SetLocalPositionAndRotation(position, Quaternion.Euler(eulerAngles));
             else
-                animationSequence.Append(behaviourSequence);
+                targetTransform.SetPositionAndRotation(position, Quaternion.Euler(eulerAngles));
+
+            targetTransform.localScale = scale;
         }
 
         public override void ResetToInitialState()
         {
-            if (useLocal)
-            {
-                targetTransform.localPosition = originalPosition;
-                targetTransform.localEulerAngles = originalEulerAngles;
-            }
-            else
-            {
-                targetTransform.position = originalPosition;
-                targetTransform.eulerAngles = originalEulerAngles;
-            }
+            if (targetTransform == null)
+                return;
+
+            targetTransform.SetLocalPositionAndRotation(originalPosition, originalRotation);
             targetTransform.localScale = originalScale;
         }
-        
+
         public override string GetDisplayNameForEditor(int index)
         {
             string display = "NULL";
@@ -84,4 +63,3 @@ namespace BrunoMikoski.AnimationSequencer
         }   
     }
 }
-#endif

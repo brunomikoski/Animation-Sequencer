@@ -1,17 +1,17 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class FadeGraphicDOTweenAction : DOTweenActionBase
+    public sealed class FadeGraphicDOTweenAction : ComponentTweenAction<Graphic>
     {
-        public override Type TargetComponentType => typeof(Graphic);
         public override string DisplayName => "Fade Graphic";
 
         [SerializeField]
@@ -22,49 +22,26 @@ namespace BrunoMikoski.AnimationSequencer
             set => alpha = value;
         }
 
-        private Graphic targetGraphic;
+#if DOTWEEN || DOTWEEN_ENABLED
         private float previousAlpha;
 
-        protected override Tweener GenerateTween_Internal(GameObject target, float duration)
+        protected override Tweener CreateTween(Graphic targetGraphic, float duration)
         {
-            if (targetGraphic == null)
-            {
-                targetGraphic = target.GetComponent<Graphic>();
-                if (targetGraphic == null)
-                {
-                    Debug.LogError($"{target} does not have {TargetComponentType} component");
-                    return null;
-                }
-            }
-
             previousAlpha = targetGraphic.color.a;
             TweenerCore<Color, Color, ColorOptions> graphicTween = targetGraphic.DOFade(alpha, duration);
             
-#if UNITY_EDITOR 
-            if (!Application.isPlaying)
-            {
-                // Work around a Unity bug where updating the colour does not cause any visual change outside of PlayMode.
-                // https://forum.unity.com/threads/editor-scripting-force-color-update.798663/
-                graphicTween.OnUpdate(() =>
-                {
-                    targetGraphic.enabled = false;
-                    targetGraphic.enabled = true;
-                });
-            }
-#endif
-                
             return graphicTween;
         }
 
         public override void ResetToInitialState()
         {
-            if (targetGraphic == null)
+            if (PreviousTarget == null)
                 return;
 
-            Color color = targetGraphic.color;
+            Color color = PreviousTarget.color;
             color.a = previousAlpha;
-            targetGraphic.color = color;
+            PreviousTarget.color = color;
         }
+#endif
     }
 }
-#endif

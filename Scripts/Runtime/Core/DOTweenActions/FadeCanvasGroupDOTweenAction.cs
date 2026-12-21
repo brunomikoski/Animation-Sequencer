@@ -1,16 +1,16 @@
-﻿#if DOTWEEN_ENABLED
 using System;
+#if DOTWEEN || DOTWEEN_ENABLED
 using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
+#endif
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class FadeCanvasGroupDOTweenAction : DOTweenActionBase
+    public sealed class FadeCanvasGroupDOTweenAction : ComponentTweenAction<CanvasGroup>
     {
-        public override Type TargetComponentType => typeof(CanvasGroup);
 
         public override string DisplayName => "Fade Canvas Group";
 
@@ -22,22 +22,11 @@ namespace BrunoMikoski.AnimationSequencer
             set => alpha = value;
         }
 
-        private CanvasGroup canvasGroup;
+#if DOTWEEN || DOTWEEN_ENABLED
         private float previousFade;
 
-        protected override Tweener GenerateTween_Internal(GameObject target, float duration)
+        protected override Tweener CreateTween(CanvasGroup canvasGroup, float duration)
         {
-            if (canvasGroup == null)
-            {
-                canvasGroup = target.GetComponent<CanvasGroup>();
-
-                if (canvasGroup == null)
-                {
-                    Debug.LogError($"{target} does not have {TargetComponentType} component");
-                    return null;
-                }
-            }
-
             previousFade = canvasGroup.alpha;
             TweenerCore<float, float, FloatOptions> canvasTween = canvasGroup.DOFade(alpha, duration);
             return canvasTween;
@@ -45,11 +34,11 @@ namespace BrunoMikoski.AnimationSequencer
 
         public override void ResetToInitialState()
         {
-            if (canvasGroup == null)
+            if (PreviousTarget == null)
                 return;
 
-            canvasGroup.alpha = previousFade;
+            PreviousTarget.alpha = previousFade;
         }
+#endif
     }
 }
-#endif

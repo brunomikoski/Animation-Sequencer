@@ -1,12 +1,10 @@
-﻿#if DOTWEEN_ENABLED
 using System;
-using DG.Tweening;
 using UnityEngine;
 
 namespace BrunoMikoski.AnimationSequencer
 {
     [Serializable]
-    public sealed class SetGameObjectActiveStep : AnimationStepBase
+    public sealed class SetGameObjectActiveStep : SetTargetStep
     {
         public override string DisplayName => "Set Game Object Active";
 
@@ -28,27 +26,23 @@ namespace BrunoMikoski.AnimationSequencer
 
         private bool wasActive;
 
-        public override void AddTweenToSequence(Sequence animationSequence)
+        public override UnityEngine.Object Target => targetGameObject;
+
+        public override void Capture()
         {
             wasActive = targetGameObject.activeSelf;
-            if (wasActive == active)
-                return;
+        }
 
-            Sequence behaviourSequence = DOTween.Sequence();
-            behaviourSequence.SetDelay(Delay);
-
-            behaviourSequence.AppendCallback(() =>
-            {
-                targetGameObject.SetActive(active);
-            });
-            if (FlowType == FlowType.Join)
-                animationSequence.Join(behaviourSequence);
-            else
-                animationSequence.Append(behaviourSequence);
+        public override void Apply()
+        {
+            targetGameObject.SetActive(active);
         }
 
         public override void ResetToInitialState()
         {
+            if (targetGameObject == null)
+                return;
+
             targetGameObject.SetActive(wasActive);
         }
 
@@ -62,4 +56,3 @@ namespace BrunoMikoski.AnimationSequencer
         }    
     }
 }
-#endif
