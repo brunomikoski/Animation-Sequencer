@@ -1,7 +1,7 @@
 {
   "name": "com.brunomikoski.animationsequencer",
   "displayName": "Animation Sequencer",
-  "version": "0.5.5",
+  "version": "0.6.0",
   "unity": "2022.3",
   "description": "Author, preview and play tween sequences on GameObjects with a UI Toolkit Inspector. Supports uGUI, UI Toolkit and scene targets, with DOTween as the default playback backend.",
   "dependencies": {

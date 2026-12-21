@@ -17,13 +17,18 @@ The panel, badge and progress bar share a start time. The bar finishes at 0.59 s
 
 ## Install
 
-This checkout targets **Unity 2022.3 or later**. The examples here use **Unity 6.6 and DOTween 1.3.045**. The UI Toolkit rewrite is unreleased. If you're upgrading, read the [migration notes](CHANGELOG.md#upgrading).
+[Animation Sequencer 0.6.0](https://github.com/brunomikoski/Animation-Sequencer/releases/tag/v0.6.0) targets **Unity 2022.3 or later**. The examples here use **Unity 6.6 and DOTween 1.3.045**. If you're upgrading, read the [migration notes](CHANGELOG.md#upgrading).
 
 1. Install [DOTween](https://dotween.demigiant.com/download.php) separately for the default playback backend. Open **Tools → Demigiant → DOTween Utility Panel**, run Setup, enable the UI module and generate the `DOTween.Modules` assembly definition.
-2. In Unity's Package Manager, choose **Install package from disk** and select [package.json](package.json) from this checkout. Alternatively, put the checkout at `Packages/com.brunomikoski.animationsequencer` in your Unity project.
+2. In Unity's Package Manager, choose **Install package from Git URL** and paste the URL below.
+
+   ```text
+   https://github.com/brunomikoski/Animation-Sequencer.git#v0.6.0
+   ```
+
 3. Select a GameObject and choose **Add Component → UI → Animation Sequencer Controller**.
 
-For published versions, see [OpenUPM](https://openupm.com/packages/com.brunomikoski.animationsequencer/) or use `https://github.com/brunomikoski/Animation-Sequencer.git` in Package Manager. Check that the version you install includes the features you want.
+You can also install from [OpenUPM](https://openupm.com/packages/com.brunomikoski.animationsequencer/) or choose **Install package from disk** and select [package.json](package.json) from a local checkout.
 
 ## Animate a panel
 
@@ -59,9 +64,9 @@ Set **Autoplay Mode** to **Nothing** and turn **Auto Kill** off for this example
 
 ## Use with AI
 
-The [`unity-animation-sequencer` skill](.agents/skills/unity-animation-sequencer/) teaches an assistant how to choose actions, preserve existing steps, tune easing and check that Stop restores the original pose. It lives in this repository's hidden `.agents` folder. If you installed the package through Package Manager, get the skill from this repository too.
+The [`unity-animation-sequencer` skill](.agents/skills/unity-animation-sequencer/) teaches an assistant how to choose actions, preserve existing steps, tune easing and check that Stop restores the original pose.
 
-- **Codex** · Copy the entire [skill folder](.agents/skills/unity-animation-sequencer/) to `<your Unity project>/.agents/skills/unity-animation-sequencer/`. If you work from this repository's root, the skill is already in place. See [Codex skill discovery](https://developers.openai.com/codex/skills/).
+- **Codex** · [Download the skill ZIP](https://github.com/brunomikoski/Animation-Sequencer/releases/download/v0.6.0/unity-animation-sequencer.zip) and extract it into `<your Unity project>/.agents/skills/`. The result should be `.agents/skills/unity-animation-sequencer/SKILL.md`. You can also copy the [whole skill folder](.agents/skills/unity-animation-sequencer/) from this repository. See [Codex skill discovery](https://developers.openai.com/codex/skills/).
 - **Other assistants** · Attach [SKILL.md](.agents/skills/unity-animation-sequencer/SKILL.md) or ask the assistant to read it from this checkout. It includes an Inspector workflow and optional Unity CLI helpers.
 
 Try this with a UI panel selected in a connected editor.
