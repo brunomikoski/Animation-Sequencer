@@ -27,6 +27,9 @@ namespace BrunoMikoski.AnimationSequencer
 
         public void Invoke()
         {
+            if (IsSeekingSilently)
+                return;
+
             if (AllowCallbacks && (!IsSkippingToEnd || invokeOnSkipToEnd))
                 callback.Invoke();
         }

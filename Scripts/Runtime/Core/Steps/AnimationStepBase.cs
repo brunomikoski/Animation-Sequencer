@@ -28,6 +28,7 @@ namespace BrunoMikoski.AnimationSequencer
 
         public abstract string DisplayName { get; }
         public bool IsSkippingToEnd { get; set; }
+        public bool IsSeekingSilently { get; internal set; }
 
         public virtual float GetDuration() => Delay;
 

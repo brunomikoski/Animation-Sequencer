@@ -19,6 +19,7 @@
 
 ### Fixed
 
+- `SetTime` and `SetProgress` now apply Set steps during forward and backward seeks, including nested sequences. [Seeking report](https://github.com/brunomikoski/Animation-Sequencer/commit/968601ac99046b07ab6afefb8836ca381b18184d)
 - Repeated playback no longer accumulates completion listeners. The optional callback belongs to the current request and runs once at its final boundary. [Callback report](https://github.com/brunomikoski/Animation-Sequencer/commit/c232c2aa879326f3ce511acb1e15084f85de4aab)
 - Set Game Object Active runs even when its value matches the starting state. A preceding step may already have changed it. [Active state report](https://github.com/brunomikoski/Animation-Sequencer/commit/25e6540e3e517cb5ab29f6da072ab6ab071b7f14)
 - Play Particle System follows Append, Join and its own delay without shifting the parent sequence. It occupies one timing row. [Particle timing report](https://github.com/brunomikoski/Animation-Sequencer/commit/bd9f9dcac8ee5f6e48a370591071f7a7f1ed67d2)

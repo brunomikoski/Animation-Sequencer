@@ -123,12 +123,24 @@ namespace BrunoMikoski.AnimationSequencer
             }
 #endif
 
-            Sequence sequence = DOTween.Sequence().AppendCallback(() => particleSystem.Play());
+            Sequence sequence = DOTween.Sequence().AppendCallback(PlayParticles);
             sequence.AppendInterval(duration);
             if (stopEmittingWhenOver)
-                sequence.AppendCallback(() => particleSystem.Stop());
+                sequence.AppendCallback(StopParticles);
 
             AppendOrJoin(animationSequence, sequence);
+        }
+
+        private void PlayParticles()
+        {
+            if (!IsSeekingSilently)
+                particleSystem.Play();
+        }
+
+        private void StopParticles()
+        {
+            if (!IsSeekingSilently)
+                particleSystem.Stop();
         }
 #endif
 

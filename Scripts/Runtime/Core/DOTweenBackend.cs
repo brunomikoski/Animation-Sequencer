@@ -38,6 +38,7 @@ namespace BrunoMikoski.AnimationSequencer
         {
             internal readonly Sequence sequence;
             private readonly AnimationSequencerController controller;
+            private bool? hasSetSteps;
 
             internal Playback(Sequence sequence, AnimationSequencerController controller)
             {
@@ -93,35 +94,45 @@ namespace BrunoMikoski.AnimationSequencer
 
             public void Seek(float seconds, bool andPlay, bool withCallbacks)
             {
-                if (withCallbacks)
+                hasSetSteps ??= HasSetSteps(controller);
+                if (!hasSetSteps.Value)
                 {
-                    // A Set callback has no inverse. Replay from the captured state on backwards seeks.
-                    if (seconds < Position && ResetDiscreteSteps(controller))
+                    if (withCallbacks)
+                        sequence.GotoWithCallbacks(seconds, andPlay);
+                    else
+                        sequence.Goto(seconds, andPlay);
+                    return;
+                }
+
+                // DOTween schedules Set operations as callbacks. Filter the other built-in events while seeking.
+                bool previous = controller.SilentSeek;
+                bool rewind = seconds < Position;
+                try
+                {
+                    controller.SetSeekMode(!withCallbacks, rewind);
+                    if (rewind)
                         sequence.Goto(0, false);
 
                     sequence.GotoWithCallbacks(seconds, andPlay);
                 }
-                else
-                    sequence.Goto(seconds, andPlay);
+                finally
+                {
+                    controller.SetSeekMode(previous, false);
+                }
             }
 
-            private static bool ResetDiscreteSteps(AnimationSequencerController source)
+            private static bool HasSetSteps(AnimationSequencerController source)
             {
-                bool changed = false;
-                AnimationStepBase[] steps = source.AnimationSteps;
-                for (int i = steps.Length - 1; i >= 0; i--)
+                foreach (AnimationStepBase step in source.AnimationSteps)
                 {
-                    AnimationStepBase step = steps[i];
                     if (step is SetTargetStep)
-                    {
-                        step.ResetToInitialState();
-                        changed = true;
-                    }
-                    else if (step is PlaySequenceAnimationStep nested && nested.Sequencer != null)
-                        changed |= ResetDiscreteSteps(nested.Sequencer);
+                        return true;
+
+                    if (step is PlaySequenceAnimationStep nested && nested.Sequencer != null && HasSetSteps(nested.Sequencer))
+                        return true;
                 }
 
-                return changed;
+                return false;
             }
 
             public void Complete() => sequence.Complete(true);
@@ -135,6 +146,40 @@ namespace BrunoMikoski.AnimationSequencer
     public partial class AnimationSequencerController
     {
         private bool generating;
+        internal bool SilentSeek { get; private set; }
+
+        internal void SetSeekMode(bool silent, bool reset)
+        {
+            if (!reset && SilentSeek == silent)
+                return;
+
+            SilentSeek = silent;
+            for (int i = animationSteps.Length - 1; i >= 0; i--)
+            {
+                AnimationStepBase step = animationSteps[i];
+                if (step == null)
+                    continue;
+
+                step.IsSeekingSilently = silent;
+                if (step is PlaySequenceAnimationStep nested && nested.Sequencer != null)
+                    nested.Sequencer.SetSeekMode(silent, reset);
+                else if (reset && step is SetTargetStep)
+                    step.ResetToInitialState();
+            }
+        }
+
+        private void StartBoundary()
+        {
+            if (!SilentSeek)
+                NotifyStart();
+        }
+
+        private void EndBoundary()
+        {
+            if (!SilentSeek)
+                NotifyEnd();
+        }
+
         public Sequence PlayingSequence => (Playback as DOTweenBackend.Playback)?.sequence;
 
         public virtual Sequence GenerateSequence()
@@ -148,7 +193,7 @@ namespace BrunoMikoski.AnimationSequencer
 
             // Bookends work in both directions, including reversing after a natural completion.
             if (InvokeEvents)
-                sequence.AppendCallback(NotifyStart);
+                sequence.AppendCallback(StartBoundary);
 
             generating = true;
             try
@@ -169,7 +214,7 @@ namespace BrunoMikoski.AnimationSequencer
             if (InvokeEvents)
             {
                 sequence.OnUpdate(onProgressEvent.Invoke);
-                sequence.AppendCallback(NotifyEnd);
+                sequence.AppendCallback(EndBoundary);
             }
 
             return sequence.SetLoops(EffectiveLoops, loopType);

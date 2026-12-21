@@ -11,7 +11,7 @@ Use the `BrunoMikoski.AnimationSequencer` namespace and runtime assembly. Keep a
 | `Play()` | Creates playback from the current pose using the component's direction. |
 | `PlayForward()` / `PlayBackwards()` | Reuses active playback and starts at the corresponding boundary. Pass `resetFirst: false` or `completeFirst: false` to change direction in place. |
 | `Pause()`, `Resume()`, `TogglePause()` | Control the current playback. |
-| `SetTime(seconds, false)` / `SetProgress(fraction, false)` | Seek and pause. The DOTween adapter skips intervening callbacks for these calls. The Inspector scrubber also evaluates Set steps. |
+| `SetTime(seconds, false)` / `SetProgress(fraction, false)` | Seek and pause. DOTween evaluates Set steps in both directions, including those in nested sequences. It skips intervening Invoke Callback steps, timeline start and finish events and particle play or stop commands. |
 | `Complete(withCallbacks)` | Skip to the end. Set steps still apply. An Invoke Callback step requires both `withCallbacks` and its own **Invoke On Skip To End** setting. |
 | `Rewind()` / `Kill()` | Rewind active playback or end it at the current pose. |
 | `StopAndRestore()` | Clear playback and restore captured values, including after Auto Kill. On Enable autoplay calls this on disable. |
@@ -92,6 +92,8 @@ public sealed class SliderValueAction : ComponentTweenAction<Slider>
 ```
 
 The base class applies direction, easing and relative mode. The action owns the original value. To implement a custom step, subclass [AnimationStepBase](../Scripts/Runtime/Core/Steps/AnimationStepBase.cs). Include delay in `GetDuration()`, validate required references in `TryGetIssue` and restore what you change. For DOTween, use `AppendOrJoin(parent, tween)` once per step. Group several operations into one child sequence so a delay affects just that step.
+
+A sequence with Set steps needs DOTween to evaluate callbacks when seeking. If a custom step uses an event for a side effect such as sound, check `IsSeekingSilently` inside its callback and skip the side effect when true. To request callbacks explicitly, call `controller.Playback.Seek(seconds, false, true)` on active playback. Progress updates and playback completion keep their usual behaviour.
 
 ## Alternate backends
 
